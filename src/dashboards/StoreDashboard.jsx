@@ -1,5 +1,10 @@
 
 import { useState } from "react";
+import PurchaseForm from "../forms/store/PurchaseForm";
+import StockForm from "../forms/store/StockForm";
+import IssueForm from "../forms/store/IssueForm";
+import PaymentForm from "../forms/store/PaymentForm";
+import StoreReport from "../forms/store/StoreReport";
 import {
   Menu,
   X,
@@ -8,21 +13,36 @@ import {
   ShoppingCart,
   Package,
   PackageCheck,
+  Wallet,
   FileBarChart,
 } from "lucide-react";
 
-const items = ["Purchase", "Stock", "Issue", "Reports"];
+const items = ["Purchase", "Stock", "Issue", "Payment", "Reports"];
 
 const itemIcons = {
   Purchase: ShoppingCart,
   Stock: Package,
   Issue: PackageCheck,
+  Payment: Wallet,
   Reports: FileBarChart,
 };
 
+const forms = {
+  Purchase: PurchaseForm,
+  Stock: StockForm,
+  Issue: IssueForm,
+  Payment: PaymentForm,
+  Reports: StoreReport,
+};
+
+// top menu buttons open the matching form
+const navTargets = { Entry: "Purchase", Reports: "Reports", Setup: "Stock", User: "Issue" };
+
 export default function StoreDashboard({ onBack }) {
-  const [active, setActive] = useState(items[0]);
+  const [active, setActive] = useState(null);
   const [open, setOpen] = useState(false);
+
+  const Form = active ? forms[active] : null;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -130,6 +150,7 @@ export default function StoreDashboard({ onBack }) {
               {["Master", "Entry", "Reports", "Setup", "User"].map((x) => (
                 <button
                   key={x}
+                  onClick={() => navTargets[x] && setActive(navTargets[x])}
                   className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-blue-50 transition hover:bg-[#f3d978] hover:text-[#061a3a]"
                 >
                   {x}
@@ -165,7 +186,8 @@ export default function StoreDashboard({ onBack }) {
               "url('/images/store-dashboard.jpg')",
           }}
         >
-        
+          {/* FORM WINDOW - each form draws its own header, sections and buttons */}
+          {Form && <Form key={active} onClose={() => setActive(null)} />}
         </main>
       </div>
     </div>

@@ -1,38 +1,46 @@
 
 import { useState } from "react";
+import HealthRecordForm from "../forms/health/HealthRecordForm";
+import MedicineStockForm from "../forms/health/MedicineStockForm";
+import HealthReport from "../forms/health/HealthReport";
 import {
   Menu,
   X,
   ChevronRight,
   LogOut,
   HeartPulse,
-  Stethoscope,
-  CalendarDays,
+  Pill,
   FileText,
 } from "lucide-react";
 
 const items = [
   "Health Record",
-  "Medical Camp",
-  "Appointments",
+  "Add Medicine",
   "Reports",
 ];
 
 const icons = {
   "Health Record": HeartPulse,
-  "Medical Camp": Stethoscope,
-  "Appointments": CalendarDays,
+  "Add Medicine": Pill,
   "Reports": FileText,
 };
 
+const forms = {
+  "Health Record": HealthRecordForm,
+  "Add Medicine": MedicineStockForm,
+  "Reports": HealthReport,
+};
+
 export default function HealthDashboard({ onBack }) {
-  const [active, setActive] = useState(items[0]);
+  const [active, setActive] = useState(null);
   const [open, setOpen] = useState(false);
 
   const handleOpen = (item) => {
     setActive(item);
     setOpen(false);
   };
+
+  const Form = active ? forms[active] : null;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -223,8 +231,8 @@ export default function HealthDashboard({ onBack }) {
                         handleOpen(
                           item === "Entry" ? "Health Record" :
                           item === "Reports" ? "Reports" :
-                          item === "Setup" ? "Medical Camp" :
-                          "Appointments"
+                          item === "Setup" ? "Add Medicine" :
+                          "Health Record"
                         );
                       }
                     }}
@@ -328,6 +336,9 @@ export default function HealthDashboard({ onBack }) {
             </div>
 
           </div> */}
+
+          {/* FORM WINDOW - each form draws its own header, sections and buttons */}
+          {Form && <Form key={active} onClose={() => setActive(null)} />}
         </div>
 
       </div>
