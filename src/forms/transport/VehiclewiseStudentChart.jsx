@@ -1,236 +1,130 @@
-// import { previewReport } from "../../api/formApi";
-// import { useState } from "react";
-// import { Search, X, BarChart3 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { PieChart, Printer, Download } from "lucide-react";
+import { transportApi } from "../../api/transportApi";
+import { notify } from "../../components/Toast";
+import PrintPreview from "../../components/PrintPreview";
+import { reportHtml } from "../../utils/transportPrint";
+import {
+  FormShell, Section, SelectField, ActionButton, DataTable,
+  currentSession, sessionOptions, downloadCsv,
+} from "./transportUi";
 
-// export default function VehiclewiseStudentChart({ onClose }) {
-//   const [session, setSession] = useState("2024 - 25");
-//   const [showResult, setShowResult] = useState(false);
-
-//   async function handleShow(e) {
-//     e.preventDefault();
-//     try {
-//       await previewReport({
-//         sources: ["transport_allotments"],
-//         filters: Object.fromEntries(new FormData(e.currentTarget).entries()),
-//         columns: ["record_no","name","admission_no","session","class_name","section","vehicle_no","route_name"],
-//         limit: 500,
-//       });
-//       setShowResult(true);
-//     } catch (err) {
-//       alert(err.message || "Unable to generate report.");
-//     }
-//   }
-
-//   const inputClass = `
-//   h-7
-//   w-full
-//   rounded-md
-//   border
-//   border-[#0b2a52]
-//   bg-white
-//   px-2
-//   text-[11px]
-//   font-semibold
-//   text-slate-800
-//   outline-none
-//   transition
-//   focus:border-[#061a3a]
-//   focus:ring-1
-//   focus:ring-[#0b2a52]/30
-// `;
-
-//   const labelClass = `
-//     mb-0.5
-//     block
-//     whitespace-nowrap
-//     text-[11px]
-//     font-semibold
-//     text-[#173b5c]
-//   `;
-
-//   return (
-//     <form
-//       onSubmit={handleShow}
-//       className="
-//   flex
-//   h-auto
-//   max-h-[calc(100vh-72px)]
-//   w-full
-//   max-w-[1180px]
-//   flex-col
-//   overflow-hidden
-//   rounded-[22px]
-//   border-2
-//   border-[#0b2a52]
-//   bg-[#dbe9f4]
-//   p-2.5
-//   shadow-[0_0_18px_rgba(11,42,82,0.30)]
-// "
-//     >
-//       {/* HEADER */}
-//       <div
-//         className="
-//           flex
-//           min-h-[38px]
-//           shrink-0
-//           items-center
-//           justify-between
-//           gap-2
-//           rounded-lg
-//           border
-//           border-[#5d91b2]
-//           bg-gradient-to-r
-//           from-[#174f7b]
-//           via-[#216994]
-//           to-[#174f7b]
-//           px-3
-//           py-1.5
-//           text-white
-//         "
-//       >
-//         <div className="flex min-w-0 items-center gap-2">
-//           <div
-//             className="
-//               flex
-//               h-7
-//               w-7
-//               shrink-0
-//               items-center
-//               justify-center
-//               rounded-md
-//               bg-[#d8a928]
-//               text-[#102f4b]
-//             "
-//           >
-//             <BarChart3 size={15} strokeWidth={2.8} />
-//           </div>
-
-//           <h2 className="truncate text-sm font-black tracking-wide">
-//             Vehiclewise Student Chart
-//           </h2>
-//         </div>
-
-//         {/* TOP-RIGHT CUT BUTTON */}
-//         <button
-//           type="button"
-//           onClick={onClose}
-//           title="Close"
-//           className="
-//             flex
-//             h-7
-//             w-8
-//             shrink-0
-//             items-center
-//             justify-center
-//             rounded-md
-//             border
-//             border-red-300
-//             bg-red-600
-//             text-white
-//             transition-all
-//             hover:bg-red-700
-//             hover:shadow-[0_0_14px_rgba(239,68,68,0.55)]
-//           "
-//         >
-//           <X size={16} strokeWidth={3} />
-//         </button>
-//       </div>
-
-//       {/* FORM CONTENT */}
-//       <div
-//         className="
-//           mt-1.5
-//           rounded-lg
-//           border
-//           border-[#79a9c9]
-//           bg-[#e6f0f7]
-//           p-4
-//           shadow-sm
-//         "
-//       >
-//         <div className="grid grid-cols-[70px_1fr] items-center gap-2">
-//           <label className={labelClass}>Session</label>
-
-//           <select
-//             value={session}
-//             onChange={(e) => {
-//               setSession(e.target.value);
-//               setShowResult(false);
-//             }}
-//             className={inputClass}
-//           >
-//             <option>2024 - 25</option>
-//             <option>2025 - 26</option>
-//             <option>2026 - 27</option>
-//           </select>
-//         </div>
-
-//         {/* SHOW BUTTON */}
-//         <div className="mt-4 flex justify-center">
-//           <button
-//             type="submit"
-//             className="
-//               flex
-//               h-9
-//               min-w-[140px]
-//               items-center
-//               justify-center
-//               gap-1.5
-//               rounded-md
-//               border
-//               border-emerald-600
-//               bg-emerald-600
-//               px-4
-//               text-[11px]
-//               font-extrabold
-//               text-white
-//               transition-all
-//               hover:bg-emerald-700
-//               hover:shadow-[0_0_10px_rgba(16,185,129,0.3)]
-//               active:scale-[0.97]
-//             "
-//           >
-//             <Search size={14} strokeWidth={2.5} />
-//             <span>Show</span>
-//           </button>
-//         </div>
-
-//         {/* RESULT AREA */}
-//         {showResult && (
-//           <div
-//             className="
-//               mt-4
-//               rounded-md
-//               border
-//               border-[#a2b9c8]
-//               bg-[#edf4f8]
-//               p-3
-//               text-center
-//               text-[11px]
-//               font-semibold
-//               text-[#173b5c]
-//             "
-//           >
-//             Showing vehiclewise student chart for session {session}
-//           </div>
-//         )}
-//       </div>
-//     </form>
-//   );
-// }
-
-import ReportPanel from "../../components/ReportPanel";
-
-// Transport dashboard > Vehiclewise Student Chart
-// Only transport reports: Allotment, Conveyance Students, Conveyance Amounts
 export default function VehiclewiseStudentChart({ onClose }) {
+  const [session, setSession] = useState(currentSession());
+  const [vehicles, setVehicles] = useState([]);
+  const [picked, setPicked] = useState(null); // vehicle row
+  const [students, setStudents] = useState([]);
+  const [preview, setPreview] = useState(null);
+
+  async function load(ses = session) {
+    try {
+      setVehicles((await transportApi.reportVehicles({ session: ses })).data || []);
+    } catch (e) {
+      notify.error(e.message);
+    }
+  }
+  useEffect(() => {
+    setPicked(null);
+    setStudents([]);
+    load(session);
+    // eslint-disable-next-line
+  }, [session]);
+
+  async function pick(i) {
+    const v = vehicles[i];
+    setPicked(v);
+    try {
+      setStudents((await transportApi.reportStudents({ session, month: "All", vehicleId: v.id })).data || []);
+    } catch (e) {
+      notify.error(e.message);
+    }
+  }
+
+  const totalSeats = vehicles.reduce((t, v) => t + v.capacity, 0);
+  const totalUsed = vehicles.reduce((t, v) => t + v.allotted, 0);
+
+  const heads = ["Vehicle", "Type", "Driver", "Routes", "Capacity", "Allotted", "Vacant", "Return Trip"];
+  const body = vehicles.map((v) => [v.vehicle_no, v.vehicle_type, v.driver_name || "-", v.routes || "-", v.capacity, v.allotted, v.vacant, v.return_students]);
+  const summary = ["Total", "", "", "", totalSeats, totalUsed, totalSeats - totalUsed, ""];
+
+  const printAll = () =>
+    setPreview({
+      title: "Vehiclewise Student Chart",
+      html: reportHtml({ title: "Vehiclewise Student Chart", subtitle: `Session ${session}`, groups: [{ heads, rows: body, summary, right: [4, 5, 6, 7] }] }),
+    });
+
+  const printStudents = () =>
+    setPreview({
+      title: picked.vehicle_no,
+      html: reportHtml({
+        title: `Students of Vehicle ${picked.vehicle_no}`, subtitle: `Session ${session} | ${students.length} of ${picked.capacity} seats`,
+        groups: [{
+          heads: ["#", "Student", "Class", "Route / Stop", "Seat", "Phone"],
+          rows: students.map((s, i) => [i + 1, s.student_name, `${s.class_name || "-"} ${s.section || ""}`.trim(), `${s.route_name} / ${s.stop_name}`, s.seat_no || "-", s.phone || "-"]),
+        }],
+      }),
+    });
+
   return (
-    <ReportPanel
-      embedded
-      group="transport"
-      defaultSource="transport_allotments"
-      title="Transport Reports"
-      onClose={onClose}
-    />
+    <>
+      <FormShell
+        icon={<PieChart size={15} strokeWidth={2.8} />}
+        title="Vehiclewise Student Chart"
+        onClose={onClose}
+        onSubmit={(e) => e.preventDefault()}
+        width="1180px"
+        footer={
+          <>
+            <ActionButton icon={<Printer size={14} />} text="Print Chart" onClick={printAll} disabled={!vehicles.length} />
+            <ActionButton icon={<Download size={14} />} text="Export CSV" onClick={() => downloadCsv(`vehiclewise-${session.replace(/\s/g, "")}.csv`, heads, [...body, summary])} disabled={!vehicles.length} />
+            {picked && <ActionButton icon={<Printer size={14} />} text={`Print ${picked.vehicle_no} Students`} onClick={printStudents} />}
+          </>
+        }
+      >
+        <Section title="Seat Usage by Vehicle">
+          <div className="mb-2 max-w-[200px]">
+            <SelectField label="Session" value={session} onChange={(v) => v && setSession(v)} options={sessionOptions()} placeholder="Session" />
+          </div>
+          {vehicles.length === 0 ? (
+            <p className="py-5 text-center text-sm font-semibold text-slate-500">No active vehicles yet. Add vehicles in Vehicle Master.</p>
+          ) : (
+            <div className="space-y-1">
+              {vehicles.map((v, i) => {
+                const pct = Math.min(100, Math.round((v.allotted / v.capacity) * 100));
+                return (
+                  <button
+                    type="button" key={v.id} onClick={() => pick(i)}
+                    className={`block w-full rounded-md border px-2 py-1.5 text-left ${picked?.id === v.id ? "border-[#b8860b] bg-[#f8e8a8]" : "border-[#a2b9c8] bg-white hover:bg-[#e6f0f7]"}`}
+                  >
+                    <div className="flex flex-wrap items-center gap-x-3 text-[11px] font-bold text-[#173b5c]">
+                      <span className="min-w-[110px]">{v.vehicle_no}</span>
+                      <span className="font-semibold text-slate-600">{v.vehicle_type}{v.driver_name ? ` | ${v.driver_name}` : ""}</span>
+                      <span className="ml-auto">{v.allotted} / {v.capacity} seats {v.vacant < 0 ? "(over)" : `(${v.vacant} vacant)`}</span>
+                    </div>
+                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div className={`h-full ${pct >= 100 ? "bg-red-500" : pct >= 80 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    {v.routes && <div className="mt-0.5 truncate text-[10px] text-slate-600">Routes: {v.routes}</div>}
+                  </button>
+                );
+              })}
+              <p className="pt-1 text-[11px] font-black text-[#173b5c]">Total: {totalUsed} of {totalSeats} seats allotted ({totalSeats - totalUsed} vacant)</p>
+            </div>
+          )}
+        </Section>
+
+        {picked && (
+          <Section title={`Students on ${picked.vehicle_no} - ${session}`} className="mt-2">
+            <DataTable
+              heads={["#", "Student", "Class", "Route", "Stop", "Seat", "Phone"]}
+              rows={students.map((s, i) => [i + 1, s.student_name, `${s.class_name || "-"} ${s.section || ""}`.trim(), s.route_name, s.stop_name, s.seat_no || "-", s.phone || "-"])}
+              maxHeight="260px"
+              empty="No students allotted to this vehicle for this session."
+            />
+          </Section>
+        )}
+      </FormShell>
+      {preview && <PrintPreview title={preview.title} html={preview.html} onClose={() => setPreview(null)} />}
+    </>
   );
 }

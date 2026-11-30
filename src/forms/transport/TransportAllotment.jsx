@@ -1,2419 +1,492 @@
-
-// import { saveForm, searchRecords } from "../../api/formApi";
-// import { useEffect, useState } from "react";
-// import {
-//   Search,
-//   Printer,
-//   Save,
-//   X,
-//   Bus,
-// } from "lucide-react";
-
-// const MONTHS = [
-//   "April",
-//   "May",
-//   "June",
-//   "July",
-//   "August",
-//   "September",
-//   "October",
-//   "November",
-//   "December",
-//   "January",
-//   "February",
-//   "March",
-// ];
-
-// const createRows = () =>
-//   MONTHS.map((month) => ({
-//     month,
-//     checked: false,
-//     pickup: "",
-//     vehicleNo: "",
-//     amount: "",
-//     conc: "",
-//     payAmt: "",
-//     returnVehicleNo: "",
-//     seatNo: "",
-//   }));
-
-// export default function TransportAllotment({ onClose }) {
-//   const [saved, setSaved] = useState(false);
-
-//   const [form, setForm] = useState({
-//     session: "2024 - 25",
-//     computerId: "",
-//     admissionNo: "",
-//     name: "",
-//     className: "",
-//     section: "",
-//     date: "12-09-2026",
-//     fatherName: "",
-//     address: "",
-//     siblings: "",
-//     capacity: "",
-//     travellingStudents: "",
-//     totalAmt: "",
-//     totalConc: "",
-//     totalPay: "",
-//     validFrom: "12-09-2026",
-//     validTo: "12-09-2026",
-//     searchStudent: "",
-//   });
-
-//   const [rows, setRows] = useState(createRows());
-//   /* ---------- search student ---------- */
-//   const [searchTick, setSearchTick] = useState(0);
-//   const studentSearch = useRecordSearch(
-//     "student",
-//     form.searchStudent,
-//     searchTick
-//   );
-
-//   // fill the allotment form from the selected student
-//   function pickStudent(row) {
-//     const d = row.form_data || {};
-
-//     // this form's class list is Nursery, LKG, UKG, 1, 2, 3 ... (no "Class " prefix)
-//     const rawClass = String(row.class_name || d.className || "");
-//     const className = /^select/i.test(rawClass)
-//       ? ""
-//       : rawClass.replace(/^class\s*/i, "");
-
-//     setForm((prev) => ({
-//       ...prev,
-//       admissionNo: row.admission_no || d.admissionNo || prev.admissionNo,
-//       computerId: d.computerId || prev.computerId,
-//       name: row.name || d.name || prev.name,
-//       className: className || prev.className,
-//       section: row.section || d.section || prev.section,
-//       fatherName: d.fatherName || prev.fatherName,
-//       address: d.presentAddress || d.address || prev.address,
-//       searchStudent: "",
-//     }));
-
-//     setSaved(false);
-//   }
-//   function handleChange(e) {
-//     const { name, value } = e.target;
-
-//     setForm((prev) => ({
-//       ...prev,
-//       [name]: value,
-//     }));
-
-//     setSaved(false);
-//   }
-
-//   function handleRowChange(index, field, value) {
-//     setRows((prev) =>
-//       prev.map((row, i) =>
-//         i === index ? { ...row, [field]: value } : row
-//       )
-//     );
-
-//     setSaved(false);
-//   }
-
-//   async function submit(e) {
-//     e.preventDefault();
-
-//     try {
-//       const formData = new FormData(e.currentTarget);
-//       const data = {};
-
-//       for (const [key, value] of formData.entries()) {
-//         data[key] = value;
-//       }
-
-//       // Add month-wise transport allotment rows
-//       data.rows = rows;
-//       delete data.searchStudent;
-
-//       await saveForm("transportAllotment", createFakeForm(data));
-
-//       setSaved(true);
-
-//       setTimeout(() => {
-//         setSaved(false);
-//       }, 2200);
-//     } catch (err) {
-//       setSaved(false);
-//       alert(err.message || "Unable to save data.");
-//     }
-//   }
-
-//   function createFakeForm(data) {
-//     const fakeForm = document.createElement("form");
-
-//     Object.entries(data).forEach(([key, value]) => {
-//       const input = document.createElement("input");
-
-//       input.name = key;
-
-//       if (typeof value === "string") {
-//         input.value = value;
-//       } else {
-//         input.value = JSON.stringify(value);
-//       }
-
-//       fakeForm.appendChild(input);
-//     });
-
-//     return fakeForm;
-//   }
-
-//   const inputClass = `
-//     h-7
-//     w-full
-//     rounded-md
-//     border
-//     border-[#0b2a52]
-//     bg-white
-//     px-2
-//     text-[11px]
-//     font-semibold
-//     text-slate-800
-//     outline-none
-//     transition
-//     focus:border-[#061a3a]
-//     focus:ring-1
-//     focus:ring-[#0b2a52]/30
-//   `;
-
-//   const selectClass = inputClass;
-
-//   const labelClass = `
-//     mb-0.5
-//     block
-//     whitespace-nowrap
-//     text-[10px]
-//     font-semibold
-//     text-[#173b5c]
-//   `;
-
-//   const Button = ({
-//     type = "button",
-//     onClick,
-//     icon: Icon,
-//     children,
-//     red = false,
-//     green = false,
-//   }) => (
-//     <button
-//       type={type}
-//       onClick={onClick}
-//       className={`
-//         flex
-//         h-9
-//         min-w-[90px]
-//         items-center
-//         justify-center
-//         gap-1.5
-//         rounded-md
-//         border
-//         px-4
-//         text-[11px]
-//         font-extrabold
-//         transition-all
-//         active:scale-[0.97]
-//         ${
-//           red
-//             ? `
-//               border-red-500
-//               bg-red-600
-//               text-white
-//               shadow-[0_0_8px_rgba(239,68,68,0.25)]
-//               hover:bg-red-700
-//               hover:shadow-[0_0_14px_rgba(239,68,68,0.5)]
-//             `
-//             : green
-//             ? `
-//               border-emerald-600
-//               bg-emerald-600
-//               text-white
-//               hover:bg-emerald-700
-//               hover:shadow-[0_0_10px_rgba(16,185,129,0.3)]
-//             `
-//             : `
-//               border-[#5685a6]
-//               bg-[#e4eef6]
-//               text-[#153b5a]
-//               hover:border-[#0b5fa5]
-//               hover:bg-[#d3e6f3]
-//               hover:shadow-[0_0_10px_rgba(11,95,165,0.18)]
-//             `
-//         }
-//       `}
-//     >
-//       {Icon && <Icon size={14} strokeWidth={2.5} />}
-//       <span>{children}</span>
-//     </button>
-//   );
-
-//   return (
-//     <form
-//       onSubmit={submit}
-//       className="
-//         flex
-//         h-auto
-//         max-h-[calc(100vh-72px)]
-//         w-full
-//         max-w-[1180px]
-//         flex-col
-//         overflow-hidden
-//         rounded-[22px]
-//         border-2
-//         border-[#0b2a52]
-//         bg-[#dbe9f4]
-//         p-2.5
-//         shadow-[0_0_18px_rgba(11,42,82,0.30)]
-//       "
-//     >
-//       {/* HEADER */}
-//       <div
-//         className="
-//           flex
-//           min-h-[38px]
-//           shrink-0
-//           items-center
-//           justify-between
-//           gap-2
-//           rounded-lg
-//           border
-//           border-[#5d91b2]
-//           bg-gradient-to-r
-//           from-[#174f7b]
-//           via-[#216994]
-//           to-[#174f7b]
-//           px-3
-//           py-1.5
-//           text-white
-//         "
-//       >
-//         <div className="flex min-w-0 items-center gap-2">
-//           <div
-//             className="
-//               flex
-//               h-7
-//               w-7
-//               shrink-0
-//               items-center
-//               justify-center
-//               rounded-md
-//               bg-[#d8a928]
-//               text-[#102f4b]
-//             "
-//           >
-//             <Bus size={15} strokeWidth={2.8} />
-//           </div>
-
-//           <h2 className="truncate text-sm font-black tracking-wide sm:text-base">
-//             Transport Allotment
-//           </h2>
-//         </div>
-
-//         {saved && (
-//           <span
-//             className="
-//               rounded-md
-//               border
-//               border-emerald-300
-//               bg-emerald-500/20
-//               px-2.5
-//               py-1
-//               text-[10px]
-//               font-bold
-//               text-emerald-100
-//             "
-//           >
-//             Saved Successfully
-//           </span>
-//         )}
-
-//         {/* TOP-RIGHT CUT BUTTON */}
-//         <button
-//           type="button"
-//           onClick={onClose}
-//           title="Close"
-//           className="
-//             flex
-//             h-7
-//             w-8
-//             shrink-0
-//             items-center
-//             justify-center
-//             rounded-md
-//             border
-//             border-red-300
-//             bg-red-600
-//             text-white
-//             transition-all
-//             hover:bg-red-700
-//             hover:shadow-[0_0_14px_rgba(239,68,68,0.55)]
-//           "
-//         >
-//           <X size={16} strokeWidth={3} />
-//         </button>
-//       </div>
-
-//       {/* SCROLLABLE FORM CONTENT */}
-//       <div
-//         className="
-//           min-h-0
-//           flex-1
-//           overflow-y-auto
-//           overflow-x-hidden
-//           overscroll-contain
-//           touch-pan-y
-//           p-1.5
-//           pb-2
-//           scrollbar-thin
-//           lg:overflow-y-auto
-//         "
-//       >
-//         {/* MAIN LAYOUT */}
-//         <div
-//           className="
-//             grid
-//             grid-cols-1
-//             gap-2
-//             lg:grid-cols-[minmax(0,1fr)_230px]
-//           "
-//         >
-//           {/* STUDENT DETAILS */}
-//           <section
-//             className="
-//               rounded-lg
-//               border
-//               border-[#79a9c9]
-//               bg-[#e6f0f7]
-//               p-2
-//               shadow-sm
-//             "
-//           >
-//             <div
-//               className="
-//                 mb-1.5
-//                 flex
-//                 h-7
-//                 shrink-0
-//                 items-center
-//                 rounded-md
-//                 border
-//                 border-[#7ca7c2]
-//                 bg-[#c8dce9]
-//                 px-2
-//                 text-[10px]
-//                 font-black
-//                 uppercase
-//                 tracking-wide
-//                 text-[#163d5c]
-//               "
-//             >
-//               Student Details
-//             </div>
-
-//             <div
-//               className="
-//                 grid
-//                 grid-cols-1
-//                 gap-2
-//                 sm:grid-cols-2
-//                 md:grid-cols-3
-//                 lg:grid-cols-5
-//               "
-//             >
-//               <div>
-//                 <label className={labelClass}>Session</label>
-//                 <select
-//                   name="session"
-//                   value={form.session}
-//                   onChange={handleChange}
-//                   className={selectClass}
-//                 >
-//                   <option>2024 - 25</option>
-//                   <option>2025 - 26</option>
-//                   <option>2026 - 27</option>
-//                 </select>
-//               </div>
-
-//               <div>
-//                 <label className={labelClass}>Computer ID</label>
-//                 <input
-//                   name="computerId"
-//                   value={form.computerId}
-//                   onChange={handleChange}
-//                   className={inputClass}
-//                 />
-//               </div>
-
-//               <div>
-//                 <label className={labelClass}>Adm No</label>
-//                 <input
-//                   name="admissionNo"
-//                   value={form.admissionNo}
-//                   onChange={handleChange}
-//                   className={inputClass}
-//                 />
-//               </div>
-
-//               <div>
-//                 <label className={labelClass}>Date</label>
-//                 <input
-//                   type="date"
-//                   name="date"
-//                   className={inputClass}
-//                   value={
-//                     form.date
-//                       ? form.date.split("-").reverse().join("-")
-//                       : ""
-//                   }
-//                   onChange={(e) => {
-//                     const parts = e.target.value.split("-");
-
-//                     if (parts.length === 3) {
-//                       setForm((prev) => ({
-//                         ...prev,
-//                         date: `${parts[2]}-${parts[1]}-${parts[0]}`,
-//                       }));
-//                     }
-
-//                     setSaved(false);
-//                   }}
-//                 />
-//               </div>
-
-//               <div>
-//                 <label className={labelClass}>Name</label>
-//                 <input
-//                   name="name"
-//                   value={form.name}
-//                   onChange={handleChange}
-//                   className={inputClass}
-//                 />
-//               </div>
-//             </div>
-
-//             <div
-//               className="
-//                 mt-2
-//                 grid
-//                 grid-cols-1
-//                 gap-2
-//                 sm:grid-cols-2
-//                 lg:grid-cols-4
-//               "
-//             >
-//               <div>
-//                 <label className={labelClass}>Class</label>
-//                 <select
-//                   name="className"
-//                   value={form.className}
-//                   onChange={handleChange}
-//                   className={selectClass}
-//                 >
-//                   <option value="">Select Class</option>
-//                   <option>Nursery</option>
-//                   <option>LKG</option>
-//                   <option>UKG</option>
-//                   <option>1</option>
-//                   <option>2</option>
-//                   <option>3</option>
-//                   <option>4</option>
-//                   <option>5</option>
-//                   <option>6</option>
-//                   <option>7</option>
-//                   <option>8</option>
-//                   <option>9</option>
-//                   <option>10</option>
-//                   <option>11</option>
-//                   <option>12</option>
-//                 </select>
-//               </div>
-
-//               <div>
-//                 <label className={labelClass}>Section</label>
-//                 <select
-//                   name="section"
-//                   value={form.section}
-//                   onChange={handleChange}
-//                   className={selectClass}
-//                 >
-//                   <option value="">Select</option>
-//                   <option>A</option>
-//                   <option>B</option>
-//                   <option>C</option>
-//                   <option>D</option>
-//                 </select>
-//               </div>
-
-//               <div>
-//                 <label className={labelClass}>Father's Name</label>
-//                 <input
-//                   name="fatherName"
-//                   value={form.fatherName}
-//                   onChange={handleChange}
-//                   className={inputClass}
-//                 />
-//               </div>
-
-//               <div>
-//                 <label className={labelClass}>Siblings</label>
-//                 <input
-//                   name="siblings"
-//                   value={form.siblings}
-//                   onChange={handleChange}
-//                   className={inputClass}
-//                 />
-//               </div>
-//             </div>
-
-//             <div className="mt-2">
-//               <label className={labelClass}>Address</label>
-//               <input
-//                 name="address"
-//                 value={form.address}
-//                 onChange={handleChange}
-//                 className={inputClass}
-//               />
-//             </div>
-//           </section>
-
-//           {/* SEARCH STUDENT */}
-//           <section
-//             className="
-//               rounded-lg
-//               border
-//               border-[#547c98]
-//               bg-[#d3e2ed]
-//               p-1.5
-//             "
-//           >
-//             <div
-//               className="
-//                 mb-1.5
-//                 rounded-md
-//                 border
-//                 border-[#7ca7c2]
-//                 bg-[#c7dce9]
-//                 px-2
-//                 py-1.5
-//                 text-[10px]
-//                 font-black
-//                 text-[#173b5c]
-//               "
-//             >
-//               Search Student
-//             </div>
-
-//                        <input
-//               name="searchStudent"
-//               value={form.searchStudent}
-//               onChange={handleChange}
-//               onKeyDown={(e) => {
-//                 if (e.key === "Enter") {
-//                   e.preventDefault();
-//                   setSearchTick((n) => n + 1);
-//                 }
-//               }}
-//               placeholder="Name, admission no., father, contact..."
-//               className={inputClass}
-//             />
-
-//             <div
-//               className="
-//                 mt-2
-//                 h-[140px]
-//                 overflow-y-auto
-//                 rounded-md
-//                 border
-//                 border-[#a2b9c8]
-//                 bg-[#edf4f8]
-//                 p-1
-//                 lg:h-[300px]
-//               "
-//             >
-//               <SearchList
-//                 search={studentSearch}
-//                 onPick={pickStudent}
-//               />
-//             </div>
-//           </section>
-//         </div>
-
-//         {/* MONTH-WISE TRANSPORT TABLE */}
-//         <section
-//           className="
-//             mt-2
-//             rounded-lg
-//             border
-//             border-[#547c98]
-//             bg-[#d9e7f2]
-//             p-1.5
-//           "
-//         >
-//           <div
-//             className="
-//               mb-1.5
-//               flex
-//               h-7
-//               shrink-0
-//               items-center
-//               rounded-md
-//               border
-//               border-[#7ca7c2]
-//               bg-[#c8dce9]
-//               px-2
-//               text-[10px]
-//               font-black
-//               uppercase
-//               tracking-wide
-//               text-[#163d5c]
-//             "
-//           >
-//             Month-wise Allotment
-//           </div>
-
-//           <div
-//             className="
-//               overflow-x-auto
-//               rounded-md
-//               border
-//               border-[#567b94]
-//               bg-[#e3edf5]
-//               p-1
-//             "
-//           >
-//             <div className="min-w-[900px]">
-//               {/* TABLE HEADER */}
-//               <div
-//                 className="
-//                   grid
-//                   grid-cols-[22px_80px_1fr_1fr_80px_70px_80px_1fr_70px]
-//                   overflow-hidden
-//                   rounded-md
-//                   border
-//                   border-[#7698ad]
-//                   bg-[#c7dce9]
-//                   text-[9px]
-//                   font-black
-//                   text-[#173b5c]
-//                 "
-//               >
-//                 <div className="border-r border-[#7698ad] px-1 py-1" />
-
-//                 <div className="border-r border-[#7698ad] px-1.5 py-1">
-//                   Month
-//                 </div>
-
-//                 <div className="border-r border-[#7698ad] px-1.5 py-1">
-//                   Pickup Station
-//                 </div>
-
-//                 <div className="border-r border-[#7698ad] px-1.5 py-1">
-//                   Vehicle No.
-//                 </div>
-
-//                 <div className="border-r border-[#7698ad] px-1.5 py-1">
-//                   Amount
-//                 </div>
-
-//                 <div className="border-r border-[#7698ad] px-1.5 py-1">
-//                   Conc.
-//                 </div>
-
-//                 <div className="border-r border-[#7698ad] px-1.5 py-1">
-//                   Pay Amt
-//                 </div>
-
-//                 <div className="border-r border-[#7698ad] px-1.5 py-1">
-//                   Return Vehicle No.
-//                 </div>
-
-//                 <div className="px-1.5 py-1">
-//                   Seat No.
-//                 </div>
-//               </div>
-
-//               {/* TABLE ROWS */}
-//               <div className="mt-1 space-y-1">
-//                 {rows.map((row, index) => (
-//                   <div
-//                     key={row.month}
-//                     className="
-//                       grid
-//                       grid-cols-[22px_80px_1fr_1fr_80px_70px_80px_1fr_70px]
-//                       items-center
-//                       gap-1
-//                       rounded-md
-//                       border
-//                       border-[#a2b9c8]
-//                       bg-[#edf4f8]
-//                       px-1
-//                       py-1
-//                     "
-//                   >
-//                     <input
-//                       type="checkbox"
-//                       checked={row.checked}
-//                       onChange={(e) =>
-//                         handleRowChange(
-//                           index,
-//                           "checked",
-//                           e.target.checked
-//                         )
-//                       }
-//                       className="h-3.5 w-3.5 accent-[#174f7b]"
-//                     />
-
-//                     <span className="text-[9px] font-bold italic text-[#23435b]">
-//                       {row.month}
-//                     </span>
-
-//                     <select
-//                       value={row.pickup}
-//                       onChange={(e) =>
-//                         handleRowChange(
-//                           index,
-//                           "pickup",
-//                           e.target.value
-//                         )
-//                       }
-//                       className={selectClass}
-//                     >
-//                       <option value="">Select</option>
-//                     </select>
-
-//                     <select
-//                       value={row.vehicleNo}
-//                       onChange={(e) =>
-//                         handleRowChange(
-//                           index,
-//                           "vehicleNo",
-//                           e.target.value
-//                         )
-//                       }
-//                       className={selectClass}
-//                     >
-//                       <option value="">Select</option>
-//                     </select>
-
-//                     <input
-//                       value={row.amount}
-//                       onChange={(e) =>
-//                         handleRowChange(
-//                           index,
-//                           "amount",
-//                           e.target.value
-//                         )
-//                       }
-//                       className={inputClass}
-//                     />
-
-//                     <input
-//                       value={row.conc}
-//                       onChange={(e) =>
-//                         handleRowChange(
-//                           index,
-//                           "conc",
-//                           e.target.value
-//                         )
-//                       }
-//                       className={inputClass}
-//                     />
-
-//                     <input
-//                       value={row.payAmt}
-//                       onChange={(e) =>
-//                         handleRowChange(
-//                           index,
-//                           "payAmt",
-//                           e.target.value
-//                         )
-//                       }
-//                       className={inputClass}
-//                     />
-
-//                     <select
-//                       value={row.returnVehicleNo}
-//                       onChange={(e) =>
-//                         handleRowChange(
-//                           index,
-//                           "returnVehicleNo",
-//                           e.target.value
-//                         )
-//                       }
-//                       className={selectClass}
-//                     >
-//                       <option value="">Select</option>
-//                     </select>
-
-//                     <select
-//                       value={row.seatNo}
-//                       onChange={(e) =>
-//                         handleRowChange(
-//                           index,
-//                           "seatNo",
-//                           e.target.value
-//                         )
-//                       }
-//                       className={selectClass}
-//                     >
-//                       <option value="">Select</option>
-//                     </select>
-//                   </div>
-//                 ))}
-//               </div>
-//             </div>
-//           </div>
-//         </section>
-
-//         {/* CAPACITY + TOTALS + VALIDITY */}
-//         <section
-//           className="
-//             mt-2
-//             rounded-lg
-//             border
-//             border-[#7195aa]
-//             bg-[#d9e7f1]
-//             p-2
-//           "
-//         >
-//           <div
-//             className="
-//               grid
-//               grid-cols-1
-//               gap-2
-//               sm:grid-cols-2
-//               md:grid-cols-3
-//               lg:grid-cols-6
-//             "
-//           >
-//             <div>
-//               <label className={labelClass}>Capacity</label>
-//               <input
-//                 name="capacity"
-//                 value={form.capacity}
-//                 onChange={handleChange}
-//                 className={inputClass}
-//               />
-//             </div>
-
-//             <div>
-//               <label className={labelClass}>Travelling Students</label>
-//               <input
-//                 name="travellingStudents"
-//                 value={form.travellingStudents}
-//                 onChange={handleChange}
-//                 className={inputClass}
-//               />
-//             </div>
-
-//             <div>
-//               <label className={labelClass}>Total Amt</label>
-//               <input
-//                 name="totalAmt"
-//                 value={form.totalAmt}
-//                 onChange={handleChange}
-//                 className={inputClass}
-//               />
-//             </div>
-
-//             <div>
-//               <label className={labelClass}>Total Conc</label>
-//               <input
-//                 name="totalConc"
-//                 value={form.totalConc}
-//                 onChange={handleChange}
-//                 className={inputClass}
-//               />
-//             </div>
-
-//             <div>
-//               <label className={labelClass}>Total Pay</label>
-//               <input
-//                 name="totalPay"
-//                 value={form.totalPay}
-//                 onChange={handleChange}
-//                 className={inputClass}
-//               />
-//             </div>
-//           </div>
-
-//           <div className="my-2 border-t border-[#7999ad]" />
-
-//           <div
-//             className="
-//               grid
-//               grid-cols-1
-//               items-end
-//               gap-2
-//               sm:grid-cols-2
-//               lg:grid-cols-4
-//             "
-//           >
-//             <div className="lg:col-span-1">
-//               <span className="text-[10px] font-black uppercase tracking-wide text-[#173b5c]">
-//                 Transport Pass is Valid
-//               </span>
-//             </div>
-
-//             <div>
-//               <label className={labelClass}>From</label>
-//               <input
-//                 type="date"
-//                 name="validFrom"
-//                 className={inputClass}
-//                 value={
-//                   form.validFrom
-//                     ? form.validFrom.split("-").reverse().join("-")
-//                     : ""
-//                 }
-//                 onChange={(e) => {
-//                   const parts = e.target.value.split("-");
-
-//                   if (parts.length === 3) {
-//                     setForm((prev) => ({
-//                       ...prev,
-//                       validFrom: `${parts[2]}-${parts[1]}-${parts[0]}`,
-//                     }));
-//                   }
-
-//                   setSaved(false);
-//                 }}
-//               />
-//             </div>
-
-//             <div>
-//               <label className={labelClass}>To</label>
-//               <input
-//                 type="date"
-//                 name="validTo"
-//                 className={inputClass}
-//                 value={
-//                   form.validTo
-//                     ? form.validTo.split("-").reverse().join("-")
-//                     : ""
-//                 }
-//                 onChange={(e) => {
-//                   const parts = e.target.value.split("-");
-
-//                   if (parts.length === 3) {
-//                     setForm((prev) => ({
-//                       ...prev,
-//                       validTo: `${parts[2]}-${parts[1]}-${parts[0]}`,
-//                     }));
-//                   }
-
-//                   setSaved(false);
-//                 }}
-//               />
-//             </div>
-//           </div>
-//         </section>
-//       </div>
-
-//       {/* ALL ACTION BUTTONS AT BOTTOM */}
-//       <div
-//         className="
-//           mt-1.5
-//           shrink-0
-//           rounded-lg
-//           border
-//           border-[#5d8ba7]
-//           bg-[#c7dce9]
-//           p-2.5
-//         "
-//       >
-//         <div
-//           className="
-//             flex
-//             flex-wrap
-//             items-center
-//             justify-center
-//             gap-2.5
-//             sm:justify-start
-//           "
-//         >
-//           <Button
-//             type="submit"
-//             icon={Save}
-//             green
-//           >
-//             Save
-//           </Button>
-
-//           <Button
-//             type="button"
-//                        onClick={() => {
-//               if (!form.searchStudent.trim()) {
-//                 alert("Type a student name or admission no. in Search Student first.");
-//                 return;
-//               }
-
-//               setSearchTick((n) => n + 1);
-//             }}
-//             icon={Search}
-//           >
-//             Show
-//           </Button>
-
-//           <Button
-//             type="button"
-//             onClick={() => {
-//               window.print();
-//             }}
-//             icon={Printer}
-//           >
-//             Print
-//           </Button>
-
-//           <Button
-//             type="button"
-//             onClick={onClose}
-//             icon={X}
-//             red
-//           >
-//             Exit
-//           </Button>
-//         </div>
-//       </div>
-//     </form>
-//   );
-// }
-// /* =========================================================
-//    LIVE STUDENT SEARCH (runs 0.35s after typing stops)
-// ========================================================= */
-
-// function useRecordSearch(type, value, refreshKey) {
-//   const [results, setResults] = useState([]);
-//   const [state, setState] = useState("idle"); // idle | loading | done | empty | error
-//   const [error, setError] = useState("");
-
-//   useEffect(() => {
-//     const term = value.trim();
-
-//     if (!term) {
-//       setResults([]);
-//       setState("idle");
-//       return undefined;
-//     }
-
-//     let cancelled = false;
-//     setState("loading");
-//     setError("");
-
-//     const timer = setTimeout(async () => {
-//       try {
-//         const result = await searchRecords(type, "", term, "Active");
-//         if (cancelled) return;
-
-//         const rows = result?.data || [];
-//         setResults(rows);
-//         setState(rows.length ? "done" : "empty");
-//       } catch (err) {
-//         if (!cancelled) {
-//           setResults([]);
-//           setError(err.message || "Unable to search.");
-//           setState("error");
-//         }
-//       }
-//     }, 350);
-
-//     return () => {
-//       cancelled = true;
-//       clearTimeout(timer);
-//     };
-//   }, [type, value, refreshKey]);
-
-//   return { results, state, error };
-// }
-
-// /* =========================================================
-//    SEARCH RESULT LIST
-// ========================================================= */
-
-// function SearchList({ search, onPick }) {
-//   if (search.state !== "done") {
-//     const text =
-//       search.state === "loading"
-//         ? "Searching..."
-//         : search.state === "empty"
-//         ? "No student found."
-//         : search.state === "error"
-//         ? search.error
-//         : "Type to search students";
-
-//     return (
-//       <p className="px-1 py-1 text-[9px] font-semibold text-[#173b5c]/70">
-//         {text}
-//       </p>
-//     );
-//   }
-
-//   return (
-//     <div className="space-y-1">
-//       {search.results.map((row) => (
-//         <button
-//           type="button"
-//           key={row.id}
-//           onClick={() => onPick(row)}
-//           className="w-full rounded-md border border-[#79a9c9] bg-white px-2 py-1 text-left transition-all hover:border-[#0b5fa5] hover:bg-[#eef6fb]"
-//         >
-//           <div className="flex items-center justify-between gap-2">
-//             <span className="truncate text-[10px] font-bold text-[#173b5c]">
-//               {row.name || row.form_data?.name || "-"}
-//             </span>
-
-//             <span className="shrink-0 rounded-md bg-[#174f7b] px-1.5 py-0.5 text-[8px] font-bold text-[#ffd75a]">
-//               {row.admission_no || row.record_no}
-//             </span>
-//           </div>
-
-//           <div className="mt-0.5 truncate text-[9px] text-[#173b5c]/70">
-//             {`Class: ${row.class_name || "-"}${
-//               row.section ? " - " + row.section : ""
-//             }  |  Father: ${row.form_data?.fatherName || "-"}`}
-//           </div>
-//         </button>
-//       ))}
-//     </div>
-//   );
-// }
-
-
-import { saveForm, searchRecords, apiFetch } from "../../api/formApi";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Bus, Save, Plus, Printer, Ban, Search, User } from "lucide-react";
+import { transportApi } from "../../api/transportApi";
+import { notify } from "../../components/Toast";
+import PrintPreview from "../../components/PrintPreview";
+import { slipHtml } from "../../utils/transportPrint";
 import {
-  Search,
-  Printer,
-  Save,
-  X,
-  Bus,
-} from "lucide-react";
+  FormShell, Section, Field, SelectField, TextAreaField, ActionButton, DataTable, StatusBadge,
+  useFlash, todayISO, day, inputClass, labelClass, MONTHS, currentSession, sessionOptions,
+  optionsOf, money,
+} from "./transportUi";
 
-const MONTHS = [
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-  "January",
-  "February",
-  "March",
-];
+/* =========================================================
+   TRANSPORT ALLOTMENT
+   student -> route -> pickup stop (fee comes from the stop)
+   -> vehicle / seat -> months (amount, concession) -> save
+========================================================= */
 
-const createRows = () =>
-  MONTHS.map((month) => ({
-    month,
-    checked: false,
-    pickup: "",
-    vehicleNo: "",
-    amount: "",
-    conc: "",
-    payAmt: "",
-    returnVehicleNo: "",
-    seatNo: "",
-  }));
+const blank = () => ({
+  session: currentSession(), allotDate: todayISO(),
+  routeId: "", stopId: "", vehicleId: "", returnVehicleId: "", seatNo: "",
+  siblings: "", address: "", remarks: "",
+});
+
+const blankMonths = () =>
+  MONTHS.map((month, i) => ({ monthNo: i + 1, month, checked: false, amount: "", concession: "", paid: false, receipt: "" }));
+
+// first month (0..11, April = 0) the student starts travelling in
+function startIndex(dateISO, session) {
+  const d = new Date(`${dateISO}T00:00:00`);
+  const schoolYear = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+  return schoolYear === Number(String(session).slice(0, 4)) ? (d.getMonth() + 9) % 12 : 0;
+}
+
+const num = (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
 
 export default function TransportAllotment({ onClose }) {
-  const [saved, setSaved] = useState(false);
+  const [form, setForm] = useState(blank);
+  const [months, setMonths] = useState(blankMonths);
+  const [student, setStudent] = useState(null); // { id, name, admission_no, ... }
+  const [loaded, setLoaded] = useState(null); // allotment being edited
+  const [vehicles, setVehicles] = useState([]);
+  const [routes, setRoutes] = useState([]);
+  const [studentQ, setStudentQ] = useState("");
+  const [found, setFound] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [list, setList] = useState([]);
+  const [listQ, setListQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState("");
+  const [flash, showFlash] = useFlash();
+  const timer = useRef(null);
+  const reqId = useRef(0);
 
-  const [form, setForm] = useState({
-    session: "2024 - 25",
-    computerId: "",
-    admissionNo: "",
-    name: "",
-    className: "",
-    section: "",
-    date: "12-09-2026",
-    fatherName: "",
-    address: "",
-    siblings: "",
-    capacity: "",
-    travellingStudents: "",
-    totalAmt: "",
-    totalConc: "",
-    totalPay: "",
-    validFrom: "12-09-2026",
-    validTo: "12-09-2026",
-    searchStudent: "",
-  });
+  const readOnly = loaded?.status === "cancelled";
+  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
 
-  const [rows, setRows] = useState(createRows());
+  /* ---------- data ---------- */
+  async function loadVehicles(session = form.session) {
+    try {
+      setVehicles((await transportApi.vehicles({ status: "active", session })).data || []);
+    } catch (e) {
+      notify.error(e.message);
+    }
+  }
 
-  // Load existing transport allotments to populate selection lists.
-  const [pickupOptions, setPickupOptions] = useState([]);
-  const [vehicleOptions, setVehicleOptions] = useState([]);
-  const [seatOptions, setSeatOptions] = useState([]);
+  async function loadList(session = form.session, q = listQ) {
+    try {
+      setList((await transportApi.allotments({ session, q, status: "all" })).data || []);
+    } catch (e) {
+      notify.error(e.message);
+    }
+  }
 
   useEffect(() => {
-    let cancelled = false;
-    async function loadTransportOptions() {
+    (async () => {
       try {
-        const response = await apiFetch("/transport-allotments");
-        const records = Array.isArray(response?.data)
-          ? response.data
-          : Array.isArray(response)
-            ? response
-            : [];
+        setRoutes((await transportApi.routes({ status: "active" })).data || []);
+      } catch (e) {
+        notify.error(e.message);
+      }
+    })();
+    return () => clearTimeout(timer.current);
+  }, []);
 
-        const pickups = new Set();
-        const vehicles = new Set();
-        const seats = new Set();
+  useEffect(() => {
+    loadVehicles(form.session);
+    loadList(form.session, listQ);
+    // eslint-disable-next-line
+  }, [form.session]);
 
-        records.forEach((record) => {
-          const details = record?.form_data || record?.data || {};
-          const monthRows = Array.isArray(details.rows) ? details.rows : [];
-          monthRows.forEach((monthRow) => {
-            if (monthRow.pickup) pickups.add(String(monthRow.pickup));
-            if (monthRow.vehicleNo) vehicles.add(String(monthRow.vehicleNo));
-            if (monthRow.returnVehicleNo) vehicles.add(String(monthRow.returnVehicleNo));
-            if (monthRow.seatNo) seats.add(String(monthRow.seatNo));
-          });
+  /* ---------- derived ---------- */
+  const route = routes.find((r) => String(r.id) === String(form.routeId));
+  // stops of the route; a retired stop of a loaded allotment is kept so it still shows
+  const stops = useMemo(() => {
+    const base = route?.stops || [];
+    if (loaded && String(loaded.route_id) === String(form.routeId) && !base.some((s) => s.id === loaded.stop_id)) {
+      return [...base, { id: loaded.stop_id, stopName: loaded.stop_name, monthlyFee: loaded.stop_fee }];
+    }
+    return base;
+  }, [route, loaded, form.routeId]);
+  const stop = stops.find((s) => String(s.id) === String(form.stopId));
+  const vehicle = vehicles.find((v) => String(v.id) === String(form.vehicleId));
 
-          // Also include values stored at record level.
-          if (record.vehicle_no) vehicles.add(String(record.vehicle_no));
-          if (record.route_name) pickups.add(String(record.route_name));
-        });
+  const totals = months.reduce(
+    (t, m) =>
+      m.checked
+        ? { amount: t.amount + num(m.amount), conc: t.conc + num(m.concession), pay: t.pay + num(m.amount) - num(m.concession) }
+        : t,
+    { amount: 0, conc: 0, pay: 0 }
+  );
+  const checkedCount = months.filter((m) => m.checked).length;
 
-        if (!cancelled) {
-          setPickupOptions([...pickups].sort((a, b) => a.localeCompare(b)));
-          setVehicleOptions([...vehicles].sort((a, b) => a.localeCompare(b)));
-          setSeatOptions([...seats].sort((a, b) => a.localeCompare(b)));
+  /* ---------- student search ---------- */
+  function onStudentType(value) {
+    setStudentQ(value);
+    clearTimeout(timer.current);
+    const id = ++reqId.current;
+    if (value.trim().length < 2) {
+      setFound([]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    timer.current = setTimeout(async () => {
+      try {
+        const res = (await transportApi.students(value.trim())).data || [];
+        if (id === reqId.current) setFound(res);
+      } catch (e) {
+        if (id === reqId.current) notify.error(e.message);
+      } finally {
+        if (id === reqId.current) setSearching(false);
+      }
+    }, 300);
+  }
+
+  async function pickStudent(s) {
+    setFound([]);
+    setStudentQ("");
+    // already travelling this session -> open that allotment instead of making a second one
+    if ((s.allotted_sessions || []).includes(form.session)) {
+      try {
+        const rows = (await transportApi.allotments({ session: form.session, status: "active", q: s.admission_no || s.name })).data || [];
+        const hit = rows.find((r) => String(r.student_id) === String(s.id));
+        if (hit) {
+          await openAllotment(hit.id);
+          notify.info(`${s.name} already has a transport allotment for ${form.session}. It is open for editing.`);
+          return;
         }
-      } catch (err) {
-        console.error("Could not load transport selection options:", err);
+      } catch (e) {
+        notify.error(e.message);
+        return;
       }
     }
-    loadTransportOptions();
-    return () => { cancelled = true; };
-  }, []);
-  /* ---------- search student ---------- */
-  const [searchTick, setSearchTick] = useState(0);
-  const studentSearch = useRecordSearch(
-    "student",
-    form.searchStudent,
-    searchTick
-  );
+    setStudent(s);
+    setLoaded(null);
+    setForm((f) => ({ ...f, address: s.address || "" }));
+  }
 
-  // fill the allotment form from the selected student
-  function pickStudent(row) {
-    const d = row.form_data || {};
+  /* ---------- route / stop / months ---------- */
+  function applyFee(fee, keepChecked = true) {
+    const start = startIndex(form.allotDate, form.session);
+    setMonths((prev) => {
+      const anyChecked = prev.some((m) => m.checked);
+      return prev.map((m, i) => {
+        if (m.paid) return m;
+        const checked = keepChecked && anyChecked ? m.checked : i >= start;
+        return { ...m, checked, amount: checked || m.amount !== "" ? String(fee) : "" };
+      });
+    });
+  }
 
-    // this form's class list is Nursery, LKG, UKG, 1, 2, 3 ... (no "Class " prefix)
-    const rawClass = String(row.class_name || d.className || "");
-    const className = /^select/i.test(rawClass)
-      ? ""
-      : rawClass.replace(/^class\s*/i, "");
-
-    setForm((prev) => ({
-      ...prev,
-      admissionNo: row.admission_no || d.admissionNo || prev.admissionNo,
-      computerId: d.computerId || prev.computerId,
-      name: row.name || d.name || prev.name,
-      className: className || prev.className,
-      section: row.section || d.section || prev.section,
-      fatherName: d.fatherName || prev.fatherName,
-      address: d.presentAddress || d.address || prev.address,
-      searchStudent: "",
+  function onRoute(value) {
+    const r = routes.find((x) => String(x.id) === String(value));
+    setForm((f) => ({
+      ...f,
+      routeId: value,
+      stopId: "",
+      vehicleId: r?.vehicle_id ? String(r.vehicle_id) : f.vehicleId,
     }));
-
-    setSaved(false);
-  }
-  function handleChange(e) {
-    const { name, value } = e.target;
-
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
-    setSaved(false);
+    setMonths((prev) => prev.map((m) => (m.paid ? m : { ...m, amount: "", concession: "" })));
   }
 
-  function handleRowChange(index, field, value) {
-    setRows((prev) =>
-      prev.map((row, i) =>
-        i === index ? { ...row, [field]: value } : row
-      )
-    );
-
-    setSaved(false);
+  function onStop(value) {
+    setForm((f) => ({ ...f, stopId: value }));
+    const s = stops.find((x) => String(x.id) === String(value));
+    if (s) applyFee(s.monthlyFee);
   }
 
+  function setMonth(i, patch) {
+    setMonths((prev) => prev.map((m, n) => (n === i ? { ...m, ...patch } : m)));
+  }
+
+  function toggleMonth(i, checked) {
+    const fee = stop ? String(stop.monthlyFee) : "";
+    setMonth(i, { checked, amount: checked && months[i].amount === "" ? fee : months[i].amount });
+  }
+
+  function allMonths(on) {
+    const fee = stop ? String(stop.monthlyFee) : "";
+    setMonths((prev) => prev.map((m) => (m.paid ? m : { ...m, checked: on, amount: on && m.amount === "" ? fee : m.amount })));
+  }
+
+  /* ---------- load / reset ---------- */
+  function reset() {
+    setForm((f) => ({ ...blank(), session: f.session }));
+    setMonths(blankMonths());
+    setStudent(null);
+    setLoaded(null);
+    setStudentQ("");
+    setFound([]);
+  }
+
+  async function openAllotment(id) {
+    try {
+      const a = (await transportApi.allotment(id)).data;
+      setLoaded(a);
+      setStudent({ id: a.student_id, name: a.student_name, admission_no: a.admission_no, class_name: a.class_name, section: a.section, father_name: a.father_name, computer_id: a.computer_id, phone: a.phone });
+      setForm({
+        session: a.session, allotDate: String(a.allot_date).slice(0, 10),
+        routeId: String(a.route_id), stopId: String(a.stop_id), vehicleId: String(a.vehicle_id),
+        returnVehicleId: a.return_vehicle_id ? String(a.return_vehicle_id) : "",
+        seatNo: a.seat_no || "", siblings: a.siblings || "", address: a.address || "", remarks: a.remarks || "",
+      });
+      const byNo = new Map((a.months || []).map((m) => [m.month_no, m]));
+      setMonths(
+        MONTHS.map((month, i) => {
+          const m = byNo.get(i + 1);
+          return m
+            ? { monthNo: i + 1, month, checked: true, amount: String(m.amount), concession: m.concession ? String(m.concession) : "", paid: !!m.paid, receipt: m.receipt_no || "" }
+            : { monthNo: i + 1, month, checked: false, amount: "", concession: "", paid: false, receipt: "" };
+        })
+      );
+    } catch (e) {
+      notify.error(e.message);
+    }
+  }
+
+  /* ---------- save / cancel ---------- */
   async function submit(e) {
     e.preventDefault();
+    if (busy || readOnly) return;
+    if (!loaded && !student) return notify.error("Search and select the student first.");
+    if (!form.routeId) return notify.error("Select a route.");
+    if (!form.stopId) return notify.error("Select the pickup stop.");
+    if (!form.vehicleId) return notify.error("Select a vehicle.");
+    if (!checkedCount) return notify.error("Select at least one month.");
 
+    const bad = months.find((m) => m.checked && num(m.concession) > num(m.amount));
+    if (bad) return notify.error(`${bad.month}: concession cannot be more than the amount.`);
+
+    setBusy(true);
     try {
-      const formData = new FormData(e.currentTarget);
-      const data = {};
-
-      for (const [key, value] of formData.entries()) {
-        data[key] = value;
-      }
-
-      // Add month-wise transport allotment rows
-      data.rows = rows;
-      delete data.searchStudent;
-
-      await saveForm("transportAllotment", createFakeForm(data));
-
-      setSaved(true);
-
-      setTimeout(() => {
-        setSaved(false);
-      }, 2200);
+      const payload = {
+        ...form,
+        studentId: student?.id,
+        months: months.filter((m) => m.checked).map((m) => ({ monthNo: m.monthNo, amount: m.amount, concession: m.concession || 0 })),
+      };
+      const res = await transportApi.saveAllotment(payload, loaded?.id);
+      showFlash(loaded ? "Updated Successfully" : "Saved Successfully");
+      await openAllotment(res.data.id);
+      loadList();
+      loadVehicles();
     } catch (err) {
-      setSaved(false);
-      alert(err.message || "Unable to save data.");
+      notify.error(err.message);
+    } finally {
+      setBusy(false);
     }
   }
 
-  function createFakeForm(data) {
-    const fakeForm = document.createElement("form");
-
-    Object.entries(data).forEach(([key, value]) => {
-      const input = document.createElement("input");
-
-      input.name = key;
-
-      if (typeof value === "string") {
-        input.value = value;
-      } else {
-        input.value = JSON.stringify(value);
-      }
-
-      fakeForm.appendChild(input);
-    });
-
-    return fakeForm;
+  async function cancelAllotment() {
+    if (!loaded || loaded.status !== "active") return;
+    const reason = window.prompt(`Cancel transport allotment of ${loaded.student_name}?\nReason (optional):`);
+    if (reason === null) return;
+    try {
+      await transportApi.cancelAllotment(loaded.id, { reason });
+      showFlash("Allotment Cancelled");
+      await openAllotment(loaded.id);
+      loadList();
+      loadVehicles();
+    } catch (err) {
+      notify.error(err.message);
+    }
   }
 
-  const inputClass = `
-    h-7
-    w-full
-    rounded-md
-    border
-    border-[#0b2a52]
-    bg-white
-    px-2
-    text-[11px]
-    font-semibold
-    text-slate-800
-    outline-none
-    transition
-    focus:border-[#061a3a]
-    focus:ring-1
-    focus:ring-[#0b2a52]/30
-  `;
+  function printSlip() {
+    if (!loaded) return notify.error("Save the allotment first, then print the slip.");
+    setPreview(slipHtml(loaded, loaded.months));
+  }
 
-  const selectClass = inputClass;
-
-  const labelClass = `
-    mb-0.5
-    block
-    whitespace-nowrap
-    text-[10px]
-    font-semibold
-    text-[#173b5c]
-  `;
-
-  const Button = ({
-    type = "button",
-    onClick,
-    icon: Icon,
-    children,
-    red = false,
-    green = false,
-  }) => (
-    <button
-      type={type}
-      onClick={onClick}
-      className={`
-        flex
-        h-9
-        min-w-[90px]
-        items-center
-        justify-center
-        gap-1.5
-        rounded-md
-        border
-        px-4
-        text-[11px]
-        font-extrabold
-        transition-all
-        active:scale-[0.97]
-        ${
-          red
-            ? `
-              border-red-500
-              bg-red-600
-              text-white
-              shadow-[0_0_8px_rgba(239,68,68,0.25)]
-              hover:bg-red-700
-              hover:shadow-[0_0_14px_rgba(239,68,68,0.5)]
-            `
-            : green
-            ? `
-              border-emerald-600
-              bg-emerald-600
-              text-white
-              hover:bg-emerald-700
-              hover:shadow-[0_0_10px_rgba(16,185,129,0.3)]
-            `
-            : `
-              border-[#5685a6]
-              bg-[#e4eef6]
-              text-[#153b5a]
-              hover:border-[#0b5fa5]
-              hover:bg-[#d3e6f3]
-              hover:shadow-[0_0_10px_rgba(11,95,165,0.18)]
-            `
-        }
-      `}
-    >
-      {Icon && <Icon size={14} strokeWidth={2.5} />}
-      <span>{children}</span>
-    </button>
-  );
+  /* ---------- render ---------- */
+  const seatInfo = vehicle
+    ? `Capacity ${vehicle.capacity}  |  Allotted ${vehicle.allotted}  |  Vacant ${Math.max(vehicle.capacity - vehicle.allotted, 0)}`
+    : "Select a vehicle to see its seats";
 
   return (
-    <form
-      onSubmit={submit}
-      className="
-        flex
-        h-auto
-        max-h-[calc(100vh-72px)]
-        w-full
-        max-w-[1180px]
-        flex-col
-        overflow-hidden
-        rounded-[22px]
-        border-2
-        border-[#0b2a52]
-        bg-[#dbe9f4]
-        p-2.5
-        shadow-[0_0_18px_rgba(11,42,82,0.30)]
-      "
-    >
-      {/* HEADER */}
-      <div
-        className="
-          flex
-          min-h-[38px]
-          shrink-0
-          items-center
-          justify-between
-          gap-2
-          rounded-lg
-          border
-          border-[#5d91b2]
-          bg-gradient-to-r
-          from-[#174f7b]
-          via-[#216994]
-          to-[#174f7b]
-          px-3
-          py-1.5
-          text-white
-        "
+    <>
+      <FormShell
+        icon={<Bus size={15} strokeWidth={2.8} />}
+        title="Transport Allotment"
+        onClose={onClose}
+        onSubmit={submit}
+        flash={flash}
+        width="1180px"
+        footer={
+          <>
+            <ActionButton submit green disabled={busy || readOnly} icon={<Save size={14} />} text={loaded ? "Update" : "Save"} />
+            <ActionButton icon={<Plus size={14} />} text="New" onClick={reset} />
+            <ActionButton icon={<Printer size={14} />} text="Print Slip" onClick={printSlip} disabled={!loaded} />
+            <ActionButton danger icon={<Ban size={14} />} text="Cancel Allotment" onClick={cancelAllotment} disabled={!loaded || readOnly} />
+          </>
+        }
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <div
-            className="
-              flex
-              h-7
-              w-7
-              shrink-0
-              items-center
-              justify-center
-              rounded-md
-              bg-[#d8a928]
-              text-[#102f4b]
-            "
-          >
-            <Bus size={15} strokeWidth={2.8} />
+        {readOnly && (
+          <div className="mb-2 rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-[11px] font-bold text-red-700">
+            This allotment was cancelled{loaded.cancelled_on ? ` on ${day(loaded.cancelled_on)}` : ""}
+            {loaded.cancel_reason ? ` (${loaded.cancel_reason})` : ""}. It cannot be changed.
           </div>
-
-          <h2 className="truncate text-sm font-black tracking-wide sm:text-base">
-            Transport Allotment
-          </h2>
-        </div>
-
-        {saved && (
-          <span
-            className="
-              rounded-md
-              border
-              border-emerald-300
-              bg-emerald-500/20
-              px-2.5
-              py-1
-              text-[10px]
-              font-bold
-              text-emerald-100
-            "
-          >
-            Saved Successfully
-          </span>
         )}
 
-        {/* TOP-RIGHT CUT BUTTON */}
-        <button
-          type="button"
-          onClick={onClose}
-          title="Close"
-          className="
-            flex
-            h-7
-            w-8
-            shrink-0
-            items-center
-            justify-center
-            rounded-md
-            border
-            border-red-300
-            bg-red-600
-            text-white
-            transition-all
-            hover:bg-red-700
-            hover:shadow-[0_0_14px_rgba(239,68,68,0.55)]
-          "
-        >
-          <X size={16} strokeWidth={3} />
-        </button>
-      </div>
-
-      {/* SCROLLABLE FORM CONTENT */}
-      <div
-        className="
-          min-h-0
-          flex-1
-          overflow-y-auto
-          overflow-x-hidden
-          overscroll-contain
-          touch-pan-y
-          p-1.5
-          pb-2
-          scrollbar-thin
-          lg:overflow-y-auto
-        "
-      >
-        {/* MAIN LAYOUT */}
-        <div
-          className="
-            grid
-            grid-cols-1
-            gap-2
-            lg:grid-cols-[minmax(0,1fr)_230px]
-          "
-        >
-          {/* STUDENT DETAILS */}
-          <section
-            className="
-              rounded-lg
-              border
-              border-[#79a9c9]
-              bg-[#e6f0f7]
-              p-2
-              shadow-sm
-            "
-          >
-            <div
-              className="
-                mb-1.5
-                flex
-                h-7
-                shrink-0
-                items-center
-                rounded-md
-                border
-                border-[#7ca7c2]
-                bg-[#c8dce9]
-                px-2
-                text-[10px]
-                font-black
-                uppercase
-                tracking-wide
-                text-[#163d5c]
-              "
-            >
-              Student Details
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_260px]">
+          {/* STUDENT + TRANSPORT DETAILS */}
+          <Section title="Student & Transport Details" icon={<User size={12} />}>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
+              <SelectField label="Session" value={form.session} onChange={set("session")} options={sessionOptions()} placeholder="Session" disabled={!!loaded} />
+              <Field label="Allotment Date" type="date" value={form.allotDate} onChange={set("allotDate")} disabled={readOnly} />
+              <Field label="Student" value={student?.name || ""} disabled placeholder="Search and select a student" />
+              <Field label="Adm. No." value={student?.admission_no || ""} disabled />
+              <Field label="Class" value={student ? `${student.class_name || ""} ${student.section || ""}`.trim() : ""} disabled />
+              <Field label="Father's Name" value={student?.father_name || ""} disabled />
+              <Field label="Computer ID" value={student?.computer_id || ""} disabled />
+              <Field label="Contact" value={student?.phone || ""} disabled />
             </div>
 
-            <div
-              className="
-                grid
-                grid-cols-1
-                gap-2
-                sm:grid-cols-2
-                md:grid-cols-3
-                lg:grid-cols-5
-              "
-            >
-              <div>
-                <label className={labelClass}>Session</label>
-                <select
-                  name="session"
-                  value={form.session}
-                  onChange={handleChange}
-                  className={selectClass}
-                >
-                  <option>2024 - 25</option>
-                  <option>2025 - 26</option>
-                  <option>2026 - 27</option>
-                </select>
-              </div>
-
-              <div>
-                <label className={labelClass}>Computer ID</label>
-                <input
-                  name="computerId"
-                  value={form.computerId}
-                  onChange={handleChange}
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>Adm No</label>
-                <input
-                  name="admissionNo"
-                  value={form.admissionNo}
-                  onChange={handleChange}
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>Date</label>
-                <input
-                  type="date"
-                  name="date"
-                  className={inputClass}
-                  value={
-                    form.date
-                      ? form.date.split("-").reverse().join("-")
-                      : ""
-                  }
-                  onChange={(e) => {
-                    const parts = e.target.value.split("-");
-
-                    if (parts.length === 3) {
-                      setForm((prev) => ({
-                        ...prev,
-                        date: `${parts[2]}-${parts[1]}-${parts[0]}`,
-                      }));
-                    }
-
-                    setSaved(false);
-                  }}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>Name</label>
-                <input
-                  name="name"
-                  value={form.name}
-                  onChange={handleChange}
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            <div
-              className="
-                mt-2
-                grid
-                grid-cols-1
-                gap-2
-                sm:grid-cols-2
-                lg:grid-cols-4
-              "
-            >
-              <div>
-                <label className={labelClass}>Class</label>
-                <select
-                  name="className"
-                  value={form.className}
-                  onChange={handleChange}
-                  className={selectClass}
-                >
-                  <option value="">Select Class</option>
-                  <option>Nursery</option>
-                  <option>LKG</option>
-                  <option>UKG</option>
-                  <option>1</option>
-                  <option>2</option>
-                  <option>3</option>
-                  <option>4</option>
-                  <option>5</option>
-                  <option>6</option>
-                  <option>7</option>
-                  <option>8</option>
-                  <option>9</option>
-                  <option>10</option>
-                  <option>11</option>
-                  <option>12</option>
-                </select>
-              </div>
-
-              <div>
-                <label className={labelClass}>Section</label>
-                <select
-                  name="section"
-                  value={form.section}
-                  onChange={handleChange}
-                  className={selectClass}
-                >
-                  <option value="">Select</option>
-                  <option>A</option>
-                  <option>B</option>
-                  <option>C</option>
-                  <option>D</option>
-                </select>
-              </div>
-
-              <div>
-                <label className={labelClass}>Father's Name</label>
-                <input
-                  name="fatherName"
-                  value={form.fatherName}
-                  onChange={handleChange}
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>Siblings</label>
-                <input
-                  name="siblings"
-                  value={form.siblings}
-                  onChange={handleChange}
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            <div className="mt-2">
-              <label className={labelClass}>Address</label>
-              <input
-                name="address"
-                value={form.address}
-                onChange={handleChange}
-                className={inputClass}
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
+              <SelectField
+                label="Route *" value={form.routeId} onChange={onRoute} placeholder="Select route" disabled={readOnly}
+                options={optionsOf(routes, (r) => r.name)}
               />
+              <SelectField
+                label="Pickup Stop *" value={form.stopId} onChange={onStop} placeholder={form.routeId ? "Select stop" : "Select route first"}
+                disabled={readOnly || !form.routeId}
+                options={optionsOf(stops, (s) => `${s.stopName} - ${money(s.monthlyFee).replace(".00", "")}`)}
+              />
+              <SelectField
+                label="Vehicle *" value={form.vehicleId} onChange={set("vehicleId")} placeholder="Select vehicle" disabled={readOnly}
+                options={optionsOf(vehicles, (v) => `${v.vehicle_no} (${v.capacity} seats)`)}
+              />
+              <SelectField
+                label="Return Vehicle" value={form.returnVehicleId} onChange={set("returnVehicleId")} placeholder="Same as vehicle" disabled={readOnly}
+                options={optionsOf(vehicles, (v) => v.vehicle_no)}
+              />
+              <Field label="Seat No." value={form.seatNo} onChange={set("seatNo")} disabled={readOnly} />
+              <Field label="Siblings" value={form.siblings} onChange={set("siblings")} disabled={readOnly} placeholder="Names of brothers / sisters" />
+              <div className="min-w-0 md:col-span-2">
+                <label className={labelClass}>Seats on this vehicle ({form.session})</label>
+                <div className={`${inputClass} flex items-center bg-[#eef4f9] text-[#173b5c]`}>{seatInfo}</div>
+              </div>
             </div>
-          </section>
+
+            <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
+              <TextAreaField label="Address" value={form.address} onChange={set("address")} rows={2} />
+              <TextAreaField label="Remarks" value={form.remarks} onChange={set("remarks")} rows={2} />
+            </div>
+          </Section>
 
           {/* SEARCH STUDENT */}
-          <section
-            className="
-              rounded-lg
-              border
-              border-[#547c98]
-              bg-[#d3e2ed]
-              p-1.5
-            "
-          >
-            <div
-              className="
-                mb-1.5
-                rounded-md
-                border
-                border-[#7ca7c2]
-                bg-[#c7dce9]
-                px-2
-                py-1.5
-                text-[10px]
-                font-black
-                text-[#173b5c]
-              "
-            >
-              Search Student
-            </div>
-
-                       <input
-              name="searchStudent"
-              value={form.searchStudent}
-              onChange={handleChange}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  setSearchTick((n) => n + 1);
-                }
-              }}
-              placeholder="Name, admission no., father, contact..."
-              className={inputClass}
-            />
-
-            <div
-              className="
-                mt-2
-                h-[140px]
-                overflow-y-auto
-                rounded-md
-                border
-                border-[#a2b9c8]
-                bg-[#edf4f8]
-                p-1
-                lg:h-[300px]
-              "
-            >
-              <SearchList
-                search={studentSearch}
-                onPick={pickStudent}
+          <Section title="Search Student" tone="b">
+            <div className="relative">
+              <Search size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                value={studentQ}
+                onChange={(e) => onStudentType(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                placeholder="Name, adm. no., father, phone..."
+                className={`${inputClass} pl-7`}
+                autoComplete="off"
               />
             </div>
-          </section>
+            <div className="mt-2 h-[170px] overflow-y-auto rounded-md border border-[#a2b9c8] bg-[#edf4f8] p-1 lg:h-[285px]">
+              {found.length === 0 ? (
+                <p className="px-1 py-1 text-[10px] font-semibold text-[#173b5c]/70">
+                  {searching ? "Searching..." : studentQ.trim().length < 2 ? "Type at least 2 letters to search." : "No student found."}
+                </p>
+              ) : (
+                found.map((s) => {
+                  const has = (s.allotted_sessions || []).includes(form.session);
+                  return (
+                    <button
+                      type="button" key={s.id} onClick={() => pickStudent(s)}
+                      className="mb-1 block w-full rounded-md border border-[#79a9c9] bg-white px-2 py-1 text-left hover:border-[#0b5fa5] hover:bg-[#eef6fb]"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-[11px] font-bold text-[#173b5c]">{s.name}</span>
+                        {has && <span className="ml-auto shrink-0 rounded bg-sky-100 px-1 text-[9px] font-bold text-sky-700">ALLOTTED</span>}
+                      </div>
+                      <div className="truncate text-[9px] text-[#173b5c]/70">
+                        {s.admission_no || s.record_no} | Class {s.class_name || "-"} {s.section || ""} | {s.father_name || "-"}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </Section>
         </div>
 
-        {/* MONTH-WISE TRANSPORT TABLE */}
-        <section
-          className="
-            mt-2
-            rounded-lg
-            border
-            border-[#547c98]
-            bg-[#d9e7f2]
-            p-1.5
-          "
-        >
-          <div
-            className="
-              mb-1.5
-              flex
-              h-7
-              shrink-0
-              items-center
-              rounded-md
-              border
-              border-[#7ca7c2]
-              bg-[#c8dce9]
-              px-2
-              text-[10px]
-              font-black
-              uppercase
-              tracking-wide
-              text-[#163d5c]
-            "
-          >
-            Month-wise Allotment
+        {/* MONTH-WISE */}
+        <Section title="Month-wise Fee" className="mt-2">
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <ActionButton icon={null} text="Select All" onClick={() => allMonths(true)} disabled={readOnly} />
+            <ActionButton icon={null} text="Clear" onClick={() => allMonths(false)} disabled={readOnly} />
+            <span className="text-[10px] font-semibold text-[#173b5c]/80">
+              Amount comes from the selected stop. Paid months are locked.
+            </span>
           </div>
-
-          <div
-            className="
-              overflow-x-auto
-              rounded-md
-              border
-              border-[#567b94]
-              bg-[#e3edf5]
-              p-1
-            "
-          >
-            <div className="min-w-[900px]">
-              {/* TABLE HEADER */}
-              <div
-                className="
-                  grid
-                  grid-cols-[22px_80px_1fr_1fr_80px_70px_80px_1fr_70px]
-                  overflow-hidden
-                  rounded-md
-                  border
-                  border-[#7698ad]
-                  bg-[#c7dce9]
-                  text-[9px]
-                  font-black
-                  text-[#173b5c]
-                "
-              >
-                <div className="border-r border-[#7698ad] px-1 py-1" />
-
-                <div className="border-r border-[#7698ad] px-1.5 py-1">
-                  Month
-                </div>
-
-                <div className="border-r border-[#7698ad] px-1.5 py-1">
-                  Pickup Station
-                </div>
-
-                <div className="border-r border-[#7698ad] px-1.5 py-1">
-                  Vehicle No.
-                </div>
-
-                <div className="border-r border-[#7698ad] px-1.5 py-1">
-                  Amount
-                </div>
-
-                <div className="border-r border-[#7698ad] px-1.5 py-1">
-                  Conc.
-                </div>
-
-                <div className="border-r border-[#7698ad] px-1.5 py-1">
-                  Pay Amt
-                </div>
-
-                <div className="border-r border-[#7698ad] px-1.5 py-1">
-                  Return Vehicle No.
-                </div>
-
-                <div className="px-1.5 py-1">
-                  Seat No.
-                </div>
+          <div className="overflow-x-auto rounded-md border border-[#567b94] bg-[#e3edf5] p-1">
+            <div className="min-w-[640px]">
+              <div className="grid grid-cols-[28px_110px_1fr_1fr_1fr_1.3fr] rounded-md border border-[#7698ad] bg-[#c7dce9] text-[10px] font-black text-[#173b5c]">
+                {["", "Month", "Amount", "Concession", "Payable", "Status"].map((h, i) => (
+                  <div key={i} className="px-1.5 py-1">{h}</div>
+                ))}
               </div>
-
-              {/* TABLE ROWS */}
               <div className="mt-1 space-y-1">
-                {rows.map((row, index) => (
-                  <div
-                    key={row.month}
-                    className="
-                      grid
-                      grid-cols-[22px_80px_1fr_1fr_80px_70px_80px_1fr_70px]
-                      items-center
-                      gap-1
-                      rounded-md
-                      border
-                      border-[#a2b9c8]
-                      bg-[#edf4f8]
-                      px-1
-                      py-1
-                    "
-                  >
+                {months.map((m, i) => (
+                  <div key={m.month} className={`grid grid-cols-[28px_110px_1fr_1fr_1fr_1.3fr] items-center gap-1 rounded-md border border-[#a2b9c8] px-1 py-1 ${m.checked ? "bg-[#edf4f8]" : "bg-[#f5f8fb] opacity-70"}`}>
                     <input
-                      type="checkbox"
-                      checked={row.checked}
-                      onChange={(e) =>
-                        handleRowChange(
-                          index,
-                          "checked",
-                          e.target.checked
-                        )
-                      }
-                      className="h-3.5 w-3.5 accent-[#174f7b]"
+                      type="checkbox" checked={m.checked} disabled={m.paid || readOnly}
+                      onChange={(e) => toggleMonth(i, e.target.checked)} className="h-3.5 w-3.5 accent-[#174f7b]"
                     />
-
-                    <span className="text-[9px] font-bold italic text-[#23435b]">
-                      {row.month}
+                    <span className="text-[11px] font-bold text-[#173b5c]">{m.month}</span>
+                    <input
+                      type="number" min="0" className={inputClass} value={m.amount} disabled={!m.checked || m.paid || readOnly}
+                      onChange={(e) => setMonth(i, { amount: e.target.value })}
+                    />
+                    <input
+                      type="number" min="0" className={inputClass} value={m.concession} disabled={!m.checked || m.paid || readOnly}
+                      onChange={(e) => setMonth(i, { concession: e.target.value })}
+                    />
+                    <span className="px-2 text-[11px] font-bold text-slate-800">{m.checked ? money(num(m.amount) - num(m.concession)) : "-"}</span>
+                    <span className="px-1 text-[10px] font-bold">
+                      {m.paid ? <span className="text-emerald-700">Paid ({m.receipt})</span> : m.checked && loaded ? <span className="text-amber-700">Due</span> : ""}
                     </span>
-
-                    <select
-                      value={row.pickup}
-                      onChange={(e) =>
-                        handleRowChange(
-                          index,
-                          "pickup",
-                          e.target.value
-                        )
-                      }
-                      className={selectClass}
-                    >
-                      <option value="">Select Pickup</option>
-                      {pickupOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                    </select>
-
-                    <select
-                      value={row.vehicleNo}
-                      onChange={(e) =>
-                        handleRowChange(
-                          index,
-                          "vehicleNo",
-                          e.target.value
-                        )
-                      }
-                      className={selectClass}
-                    >
-                      <option value="">Select Vehicle</option>
-                      {vehicleOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                    </select>
-
-                    <input
-                      value={row.amount}
-                      onChange={(e) =>
-                        handleRowChange(
-                          index,
-                          "amount",
-                          e.target.value
-                        )
-                      }
-                      className={inputClass}
-                    />
-
-                    <input
-                      value={row.conc}
-                      onChange={(e) =>
-                        handleRowChange(
-                          index,
-                          "conc",
-                          e.target.value
-                        )
-                      }
-                      className={inputClass}
-                    />
-
-                    <input
-                      value={row.payAmt}
-                      onChange={(e) =>
-                        handleRowChange(
-                          index,
-                          "payAmt",
-                          e.target.value
-                        )
-                      }
-                      className={inputClass}
-                    />
-
-                    <select
-                      value={row.returnVehicleNo}
-                      onChange={(e) =>
-                        handleRowChange(
-                          index,
-                          "returnVehicleNo",
-                          e.target.value
-                        )
-                      }
-                      className={selectClass}
-                    >
-                      <option value="">Select Return Vehicle</option>
-                      {vehicleOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                    </select>
-
-                    <select
-                      value={row.seatNo}
-                      onChange={(e) =>
-                        handleRowChange(
-                          index,
-                          "seatNo",
-                          e.target.value
-                        )
-                      }
-                      className={selectClass}
-                    >
-                      <option value="">Select Seat</option>
-                      {seatOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                    </select>
                   </div>
                 ))}
               </div>
+              <div className="mt-1 grid grid-cols-[28px_110px_1fr_1fr_1fr_1.3fr] items-center gap-1 rounded-md border border-[#7698ad] bg-[#c7dce9] px-1 py-1 text-[11px] font-black text-[#173b5c]">
+                <span />
+                <span>Total ({checkedCount})</span>
+                <span className="px-2">{money(totals.amount)}</span>
+                <span className="px-2">{money(totals.conc)}</span>
+                <span className="px-2">{money(totals.pay)}</span>
+                <span />
+              </div>
             </div>
           </div>
-        </section>
+          {loaded && (
+            <p className="mt-1 text-[10px] font-bold text-[#173b5c]">
+              {loaded.allotment_no} | Paid {money(loaded.total_paid)} | Due {money(loaded.total_due)}
+            </p>
+          )}
+        </Section>
 
-        {/* CAPACITY + TOTALS + VALIDITY */}
-        <section
-          className="
-            mt-2
-            rounded-lg
-            border
-            border-[#7195aa]
-            bg-[#d9e7f1]
-            p-2
-          "
-        >
-          <div
-            className="
-              grid
-              grid-cols-1
-              gap-2
-              sm:grid-cols-2
-              md:grid-cols-3
-              lg:grid-cols-6
-            "
-          >
-            <div>
-              <label className={labelClass}>Capacity</label>
-              <input
-                name="capacity"
-                value={form.capacity}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className={labelClass}>Travelling Students</label>
-              <input
-                name="travellingStudents"
-                value={form.travellingStudents}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className={labelClass}>Total Amt</label>
-              <input
-                name="totalAmt"
-                value={form.totalAmt}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className={labelClass}>Total Conc</label>
-              <input
-                name="totalConc"
-                value={form.totalConc}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className={labelClass}>Total Pay</label>
-              <input
-                name="totalPay"
-                value={form.totalPay}
-                onChange={handleChange}
-                className={inputClass}
-              />
+        {/* LIST */}
+        <Section title={`Allotments - ${form.session}`} className="mt-2">
+          <div className="mb-1.5 flex items-end gap-2">
+            <div className="min-w-[200px] flex-1">
+              <Field label="Search" value={listQ} onChange={(v) => { setListQ(v); loadList(form.session, v); }} placeholder="Student, class, route, stop, vehicle..." />
             </div>
           </div>
+          <DataTable
+            heads={["No.", "Student", "Class", "Route", "Stop", "Vehicle", "Seat", "Payable", "Paid", "Due", "Status"]}
+            rows={list.map((a) => [
+              a.allotment_no, a.student_name, `${a.class_name || "-"} ${a.section || ""}`, a.route_name, a.stop_name,
+              a.vehicle_no, a.seat_no || "-", money(a.total_payable), money(a.total_paid), money(a.total_due),
+              <StatusBadge key="s" value={a.status} />,
+            ])}
+            onRowClick={(i) => openAllotment(list[i].id)}
+            selectedIndex={list.findIndex((a) => a.id === loaded?.id)}
+            maxHeight="220px"
+            empty="No transport allotments for this session."
+          />
+        </Section>
+      </FormShell>
 
-          <div className="my-2 border-t border-[#7999ad]" />
-
-          <div
-            className="
-              grid
-              grid-cols-1
-              items-end
-              gap-2
-              sm:grid-cols-2
-              lg:grid-cols-4
-            "
-          >
-            <div className="lg:col-span-1">
-              <span className="text-[10px] font-black uppercase tracking-wide text-[#173b5c]">
-                Transport Pass is Valid
-              </span>
-            </div>
-
-            <div>
-              <label className={labelClass}>From</label>
-              <input
-                type="date"
-                name="validFrom"
-                className={inputClass}
-                value={
-                  form.validFrom
-                    ? form.validFrom.split("-").reverse().join("-")
-                    : ""
-                }
-                onChange={(e) => {
-                  const parts = e.target.value.split("-");
-
-                  if (parts.length === 3) {
-                    setForm((prev) => ({
-                      ...prev,
-                      validFrom: `${parts[2]}-${parts[1]}-${parts[0]}`,
-                    }));
-                  }
-
-                  setSaved(false);
-                }}
-              />
-            </div>
-
-            <div>
-              <label className={labelClass}>To</label>
-              <input
-                type="date"
-                name="validTo"
-                className={inputClass}
-                value={
-                  form.validTo
-                    ? form.validTo.split("-").reverse().join("-")
-                    : ""
-                }
-                onChange={(e) => {
-                  const parts = e.target.value.split("-");
-
-                  if (parts.length === 3) {
-                    setForm((prev) => ({
-                      ...prev,
-                      validTo: `${parts[2]}-${parts[1]}-${parts[0]}`,
-                    }));
-                  }
-
-                  setSaved(false);
-                }}
-              />
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* ALL ACTION BUTTONS AT BOTTOM */}
-      <div
-        className="
-          mt-1.5
-          shrink-0
-          rounded-lg
-          border
-          border-[#5d8ba7]
-          bg-[#c7dce9]
-          p-2.5
-        "
-      >
-        <div
-          className="
-            flex
-            flex-wrap
-            items-center
-            justify-center
-            gap-2.5
-            sm:justify-start
-          "
-        >
-          <Button
-            type="submit"
-            icon={Save}
-            green
-          >
-            Save
-          </Button>
-
-          <Button
-            type="button"
-                       onClick={() => {
-              if (!form.searchStudent.trim()) {
-                alert("Type a student name or admission no. in Search Student first.");
-                return;
-              }
-
-              setSearchTick((n) => n + 1);
-            }}
-            icon={Search}
-          >
-            Show
-          </Button>
-
-          <Button
-            type="button"
-            onClick={() => {
-              window.print();
-            }}
-            icon={Printer}
-          >
-            Print
-          </Button>
-
-          <Button
-            type="button"
-            onClick={onClose}
-            icon={X}
-            red
-          >
-            Exit
-          </Button>
-        </div>
-      </div>
-    </form>
-  );
-}
-/* =========================================================
-   LIVE STUDENT SEARCH (runs 0.35s after typing stops)
-========================================================= */
-
-function useRecordSearch(type, value, refreshKey) {
-  const [results, setResults] = useState([]);
-  const [state, setState] = useState("idle"); // idle | loading | done | empty | error
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const term = value.trim();
-
-    if (!term) {
-      setResults([]);
-      setState("idle");
-      return undefined;
-    }
-
-    let cancelled = false;
-    setState("loading");
-    setError("");
-
-    const timer = setTimeout(async () => {
-      try {
-        const result = await searchRecords(type, "", term, "Active");
-        if (cancelled) return;
-
-        const rows = result?.data || [];
-        setResults(rows);
-        setState(rows.length ? "done" : "empty");
-      } catch (err) {
-        if (!cancelled) {
-          setResults([]);
-          setError(err.message || "Unable to search.");
-          setState("error");
-        }
-      }
-    }, 350);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [type, value, refreshKey]);
-
-  return { results, state, error };
-}
-
-/* =========================================================
-   SEARCH RESULT LIST
-========================================================= */
-
-function SearchList({ search, onPick }) {
-  if (search.state !== "done") {
-    const text =
-      search.state === "loading"
-        ? "Searching..."
-        : search.state === "empty"
-        ? "No student found."
-        : search.state === "error"
-        ? search.error
-        : "Type to search students";
-
-    return (
-      <p className="px-1 py-1 text-[9px] font-semibold text-[#173b5c]/70">
-        {text}
-      </p>
-    );
-  }
-
-  return (
-    <div className="space-y-1">
-      {search.results.map((row) => (
-        <button
-          type="button"
-          key={row.id}
-          onClick={() => onPick(row)}
-          className="w-full rounded-md border border-[#79a9c9] bg-white px-2 py-1 text-left transition-all hover:border-[#0b5fa5] hover:bg-[#eef6fb]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-[10px] font-bold text-[#173b5c]">
-              {row.name || row.form_data?.name || "-"}
-            </span>
-
-            <span className="shrink-0 rounded-md bg-[#174f7b] px-1.5 py-0.5 text-[8px] font-bold text-[#ffd75a]">
-              {row.admission_no || row.record_no}
-            </span>
-          </div>
-
-          <div className="mt-0.5 truncate text-[9px] text-[#173b5c]/70">
-            {`Class: ${row.class_name || "-"}${
-              row.section ? " - " + row.section : ""
-            }  |  Father: ${row.form_data?.fatherName || "-"}`}
-          </div>
-        </button>
-      ))}
-    </div>
+      {preview && <PrintPreview title="Transport Allotment Slip" html={preview} pageWidth={794} pageHeight={600} onClose={() => setPreview("")} />}
+    </>
   );
 }

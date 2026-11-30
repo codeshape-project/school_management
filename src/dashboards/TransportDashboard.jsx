@@ -72,16 +72,32 @@ import { useState } from "react";
 import { Menu, X, ChevronRight, LogOut } from "lucide-react";
 import { transportSidebar, transportNavbar } from "../data/menuData";
 
+import VehicleMaster from "../forms/transport/VehicleMaster";
+import RouteMaster from "../forms/transport/RouteMaster";
 import TransportAllotment from "../forms/transport/TransportAllotment";
 import ConveyanceStudent from "../forms/transport/ConveyanceStudent";
 import ConveyanceAmount from "../forms/transport/ConveyanceAmount";
+import TransportCollection from "../forms/transport/TransportCollection";
 import VehiclewiseStudentChart from "../forms/transport/VehiclewiseStudentChart";
+import VehicleMaintenance from "../forms/transport/VehicleMaintenance";
 
+// every sidebar item and every top-bar item opens a real form
 const forms = {
+  // sidebar
+  "Vehicle Master": VehicleMaster,
+  "Route & Stop Master": RouteMaster,
   "Transport Allotment": TransportAllotment,
   "Conveyance Student": ConveyanceStudent,
   "Conveyance Amount": ConveyanceAmount,
+  "Transport Collection": TransportCollection,
   "Vehiclewise Student Chart": VehiclewiseStudentChart,
+  "Repair & Maintenance": VehicleMaintenance,
+  // top bar
+  Transport: TransportAllotment,
+  Reports: VehiclewiseStudentChart,
+  "Conveyance Report": ConveyanceStudent,
+  "Dues Report": ConveyanceAmount,
+  "Collection Report": TransportCollection,
 };
 
 export default function TransportDashboard({ onBack }) {
@@ -89,7 +105,7 @@ export default function TransportDashboard({ onBack }) {
   const [open, setOpen] = useState(false);
 
   const handleOpenForm = (item) => {
-  if (item === "Master") {
+  if (item === "Master" || item === "Exit") {
     onBack();
     return;
   }

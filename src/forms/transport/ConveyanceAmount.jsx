@@ -1,299 +1,227 @@
-import { useState } from "react";
-import { AlertCircle, CheckCircle2, X, IndianRupee } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { IndianRupee, AlertCircle, CheckCircle2, Printer, Download, X, Wallet } from "lucide-react";
+import { transportApi } from "../../api/transportApi";
+import { notify } from "../../components/Toast";
+import PrintPreview from "../../components/PrintPreview";
+import { reportHtml, receiptHtml } from "../../utils/transportPrint";
+import {
+  FormShell, Section, Field, SelectField, ActionButton, DataTable, todayISO,
+  currentSession, sessionOptions, monthOptions, currentMonthName, groupRows, money,
+  optionsOf, downloadCsv, PAY_MODES,
+} from "./transportUi";
 
-const MONTHS = [
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-  "January",
-  "February",
-  "March",
-];
+const GROUPS = ["Vehicle Wise", "Route Wise", "Class Wise"].map((g) => ({ value: g, label: g }));
+const sum = (rows, key) => rows.reduce((t, r) => t + Number(r[key] || 0), 0);
 
 export default function ConveyanceAmount({ onClose }) {
-  const [showResult, setShowResult] = useState(null); // "Dues" | "Paid" | null
+  const [form, setForm] = useState({ session: currentSession(), uptoMonth: currentMonthName(), groupwise: "Vehicle Wise", vehicleId: "" });
+  const [vehicles, setVehicles] = useState([]);
+  const [view, setView] = useState(null); // "dues" | "paid" - what is on screen
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [preview, setPreview] = useState(null);
 
-  const [form, setForm] = useState({
-    session: "2024 - 25",
-    uptoMonth: "September",
-    groupwise: "Vehicle Wise",
-    vehicle: "All",
-  });
+  // fee collection panel for one student
+  const [pay, setPay] = useState(null); // { row, picked:Set(monthId), date, mode, ref, remarks }
+  const [saving, setSaving] = useState(false);
 
-  function handleChange(e) {
-    const { name, value } = e.target;
+  const set = (k) => (v) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setView(null);
+    setPay(null);
+  };
 
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+  useEffect(() => {
+    (async () => {
+      try {
+        setVehicles((await transportApi.vehicles({ status: "all" })).data || []);
+      } catch (e) {
+        notify.error(e.message);
+      }
+    })();
+  }, []);
 
-    setShowResult(null);
+  async function load(which) {
+    setLoading(true);
+    setPay(null);
+    try {
+      const res = await transportApi.reportDues({
+        session: form.session, uptoMonth: form.uptoMonth, vehicleId: form.vehicleId, view: which,
+      });
+      setRows(res.data || []);
+      setView(which);
+    } catch (err) {
+      setRows([]);
+      setView(null);
+      notify.error(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
- const inputClass = `
-  h-7
-  w-full
-  rounded-md
-  border
-  border-[#0b2a52]
-  bg-white
-  px-2
-  text-[11px]
-  font-semibold
-  text-slate-800
-  outline-none
-  transition
-  focus:border-[#061a3a]
-  focus:ring-1
-  focus:ring-[#0b2a52]/30
-`;  
+  const grouped = useMemo(() => groupRows(rows, form.groupwise), [rows, form.groupwise]);
+  const dues = view === "dues";
+  const amountKey = dues ? "due" : "paid";
+  const subtitle = `Session ${form.session} | Up to ${form.uptoMonth} | ${form.groupwise}`;
 
-  const labelClass = `
-    mb-0.5
-    block
-    whitespace-nowrap
-    text-[11px]
-    font-semibold
-    text-[#173b5c]
-  `;
+  const tableFor = (list) => ({
+    heads: ["#", "Student", "Adm. No.", "Class", "Route / Stop", "Vehicle", dues ? "Months Due" : "Months Paid", dues ? "Due" : "Paid"],
+    rows: list.map((r, i) => [
+      i + 1, r.student_name, r.admission_no || "-", `${r.class_name || "-"} ${r.section || ""}`.trim(),
+      `${r.route_name} / ${r.stop_name}`, r.vehicle_no, (dues ? r.due_month_names : r.paid_month_names) || "-", money(r[amountKey]),
+    ]),
+    right: [7],
+    summary: ["", "Total", "", "", "", "", "", money(sum(list, amountKey))],
+  });
+
+  function print() {
+    setPreview({
+      title: dues ? "Conveyance Dues" : "Conveyance Paid",
+      html: reportHtml({
+        title: dues ? "Conveyance Dues Report" : "Conveyance Paid Report", subtitle,
+        groups: grouped.map(([g, list]) => ({ name: `${g} (${list.length} students)`, ...tableFor(list) })),
+        footer: `Total ${dues ? "dues" : "paid"}: ${money(sum(rows, amountKey))} | Students: ${rows.length}`,
+      }),
+    });
+  }
+
+  function exportCsv() {
+    const heads = ["Group", ...tableFor([]).heads];
+    const out = [];
+    grouped.forEach(([g, list]) => tableFor(list).rows.forEach((r) => out.push([g, ...r])));
+    downloadCsv(`conveyance-${view}-${form.session.replace(/\s/g, "")}.csv`, heads, out);
+  }
+
+  /* ---------- collect fee ---------- */
+  function openPay(row) {
+    setPay({ row, picked: new Set(row.due_months.map((m) => m.id)), date: todayISO(), mode: "Cash", ref: "", remarks: "" });
+  }
+
+  function togglePick(id) {
+    setPay((p) => {
+      const picked = new Set(p.picked);
+      picked.has(id) ? picked.delete(id) : picked.add(id);
+      return { ...p, picked };
+    });
+  }
+
+  const payTotal = pay ? pay.row.due_months.filter((m) => pay.picked.has(m.id)).reduce((t, m) => t + m.payable, 0) : 0;
+
+  async function receive() {
+    if (!pay || saving) return;
+    if (!pay.picked.size) return notify.error("Select at least one month.");
+    setSaving(true);
+    try {
+      const res = await transportApi.collect({
+        allotmentId: pay.row.id, monthIds: [...pay.picked], paidOn: pay.date,
+        paymentMode: pay.mode, referenceNo: pay.ref, remarks: pay.remarks,
+      });
+      notify.success(`Fee received. Receipt ${res.data.receipt_no}`);
+      setPay(null);
+      setPreview({ title: `Receipt ${res.data.receipt_no}`, html: receiptHtml(res.data) });
+      load("dues");
+    } catch (err) {
+      notify.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <div
-      className="
-  flex
-  h-auto
-  max-h-[calc(100vh-72px)]
-  w-full
-  max-w-[1180px]
-  flex-col
-  overflow-hidden
-  rounded-[22px]
-  border-2
-  border-[#0b2a52]
-  bg-[#dbe9f4]
-  p-2.5
-  shadow-[0_0_18px_rgba(11,42,82,0.30)]
-"
-    >
-      {/* HEADER */}
-      <div
-        className="
-          flex
-          min-h-[38px]
-          shrink-0
-          items-center
-          justify-between
-          gap-2
-          rounded-lg
-          border
-          border-[#5d91b2]
-          bg-gradient-to-r
-          from-[#174f7b]
-          via-[#216994]
-          to-[#174f7b]
-          px-3
-          py-1.5
-          text-white
-        "
+    <>
+      <FormShell
+        icon={<IndianRupee size={15} strokeWidth={2.8} />}
+        title="Conveyance Status"
+        onClose={onClose}
+        onSubmit={(e) => e.preventDefault()}
+        width="1180px"
+        footer={
+          <>
+            <ActionButton danger disabled={loading} icon={<AlertCircle size={14} />} text="Dues" onClick={() => load("dues")} />
+            <ActionButton green disabled={loading} icon={<CheckCircle2 size={14} />} text="Paid" onClick={() => load("paid")} />
+            {view && rows.length > 0 && <ActionButton icon={<Printer size={14} />} text="Print" onClick={print} />}
+            {view && rows.length > 0 && <ActionButton icon={<Download size={14} />} text="Export CSV" onClick={exportCsv} />}
+          </>
+        }
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <div
-            className="
-              flex
-              h-7
-              w-7
-              shrink-0
-              items-center
-              justify-center
-              rounded-md
-              bg-[#d8a928]
-              text-[#102f4b]
-            "
-          >
-            <IndianRupee size={15} strokeWidth={2.8} />
+        <Section title="Filters">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <SelectField label="Session" value={form.session} onChange={set("session")} options={sessionOptions()} placeholder="Session" />
+            <SelectField label="Up to Month" value={form.uptoMonth} onChange={set("uptoMonth")} options={monthOptions()} placeholder="Month" />
+            <SelectField label="Groupwise" value={form.groupwise} onChange={set("groupwise")} options={GROUPS} placeholder="Group" />
+            <SelectField label="Vehicle" value={form.vehicleId} onChange={set("vehicleId")} placeholder="All vehicles" options={optionsOf(vehicles, (v) => v.vehicle_no)} />
           </div>
+          <p className="mt-1.5 text-[10px] text-[#173b5c]/70">
+            Dues = unpaid months from April up to the chosen month. Paid = fee already received for those months.
+          </p>
+        </Section>
 
-          <h2 className="truncate text-sm font-black tracking-wide">
-            Conveyance Status
-          </h2>
-        </div>
-
-        {/* TOP-RIGHT CUT BUTTON */}
-        <button
-          type="button"
-          onClick={onClose}
-          title="Close"
-          className="
-            flex
-            h-7
-            w-8
-            shrink-0
-            items-center
-            justify-center
-            rounded-md
-            border
-            border-red-300
-            bg-red-600
-            text-white
-            transition-all
-            hover:bg-red-700
-            hover:shadow-[0_0_14px_rgba(239,68,68,0.55)]
-          "
-        >
-          <X size={16} strokeWidth={3} />
-        </button>
-      </div>
-
-      {/* FORM CONTENT */}
-      <div
-        className="
-          mt-1.5
-          rounded-lg
-          border
-          border-[#79a9c9]
-          bg-[#e6f0f7]
-          p-3
-          shadow-sm
-        "
-      >
-        <div className="grid grid-cols-[90px_1fr] items-center gap-x-2 gap-y-2">
-          <label className={labelClass}>Session</label>
-
-          <select
-            name="session"
-            value={form.session}
-            onChange={handleChange}
-            className={inputClass}
-          >
-            <option>2024 - 25</option>
-            <option>2025 - 26</option>
-            <option>2026 - 27</option>
-          </select>
-
-          <label className={labelClass}>UP to Month</label>
-
-          <select
-            name="uptoMonth"
-            value={form.uptoMonth}
-            onChange={handleChange}
-            className={inputClass}
-          >
-            {MONTHS.map((month) => (
-              <option key={month}>{month}</option>
-            ))}
-          </select>
-
-          <label className={labelClass}>Groupwise</label>
-
-          <select
-            name="groupwise"
-            value={form.groupwise}
-            onChange={handleChange}
-            className={inputClass}
-          >
-            <option>Vehicle Wise</option>
-            <option>Route Wise</option>
-            <option>Class Wise</option>
-          </select>
-
-          <label className={labelClass}>Vehicle</label>
-
-          <select
-            name="vehicle"
-            value={form.vehicle}
-            onChange={handleChange}
-            className={inputClass}
-          >
-            <option>All</option>
-          </select>
-        </div>
-
-        {/* DUES / PAID BUTTONS */}
-        <div className="mt-4 flex justify-center gap-3 border-t border-[#c3d8e7] pt-3">
-          <button
-            type="button"
-            onClick={() => setShowResult("Dues")}
-            className="
-              flex
-              h-9
-              min-w-[110px]
-              items-center
-              justify-center
-              gap-1.5
-              rounded-md
-              border
-              border-red-500
-              bg-red-600
-              px-4
-              text-[11px]
-              font-extrabold
-              text-white
-              transition-all
-              hover:bg-red-700
-              hover:shadow-[0_0_10px_rgba(239,68,68,0.35)]
-              active:scale-[0.97]
-            "
-          >
-            <AlertCircle size={14} strokeWidth={2.5} />
-            <span>Dues</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowResult("Paid")}
-            className="
-              flex
-              h-9
-              min-w-[110px]
-              items-center
-              justify-center
-              gap-1.5
-              rounded-md
-              border
-              border-emerald-600
-              bg-emerald-600
-              px-4
-              text-[11px]
-              font-extrabold
-              text-white
-              transition-all
-              hover:bg-emerald-700
-              hover:shadow-[0_0_10px_rgba(16,185,129,0.3)]
-              active:scale-[0.97]
-            "
-          >
-            <CheckCircle2 size={14} strokeWidth={2.5} />
-            <span>Paid</span>
-          </button>
-        </div>
-
-        {/* RESULT AREA */}
-        {showResult && (
-          <div
-            className="
-              mt-3
-              rounded-md
-              border
-              border-[#a2b9c8]
-              bg-[#edf4f8]
-              p-3
-              text-center
-              text-[11px]
-              font-semibold
-              text-[#173b5c]
-            "
-          >
-            Showing {showResult} up to {form.uptoMonth}, {form.session} ({form.groupwise}, Vehicle: {form.vehicle})
-          </div>
+        {pay && (
+          <Section title={`Receive Fee - ${pay.row.student_name} (${pay.row.vehicle_no})`} className="mt-2" tone="b">
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {pay.row.due_months.map((m) => (
+                <label key={m.id} className="flex items-center gap-1.5 text-[11px] font-semibold text-[#173b5c]">
+                  <input type="checkbox" checked={pay.picked.has(m.id)} onChange={() => togglePick(m.id)} className="h-3.5 w-3.5 accent-[#174f7b]" />
+                  {m.month} <span className="text-slate-500">({money(m.payable)})</span>
+                </label>
+              ))}
+            </div>
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              <Field label="Date" type="date" value={pay.date} max={todayISO()} onChange={(v) => setPay((p) => ({ ...p, date: v }))} />
+              <SelectField label="Mode" value={pay.mode} onChange={(v) => setPay((p) => ({ ...p, mode: v }))} placeholder="Mode" options={PAY_MODES.map((m) => ({ value: m, label: m }))} />
+              <Field label="Reference / Cheque No." value={pay.ref} onChange={(v) => setPay((p) => ({ ...p, ref: v }))} />
+              <Field label="Remarks" value={pay.remarks} onChange={(v) => setPay((p) => ({ ...p, remarks: v }))} />
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1 rounded-md border border-[#0b2a52] bg-white px-2 py-1 text-[11px] font-black text-[#173b5c]">Total {money(payTotal)}</div>
+              </div>
+            </div>
+            <div className="mt-2 flex gap-2">
+              <ActionButton green disabled={saving} icon={<Wallet size={14} />} text={saving ? "Saving..." : "Receive Fee"} onClick={receive} />
+              <ActionButton icon={<X size={14} />} text="Close" onClick={() => setPay(null)} />
+            </div>
+          </Section>
         )}
-      </div>
-    </div>
+
+        {view && (
+          <Section title={`${dues ? "Dues" : "Paid"} - ${subtitle}`} className="mt-2">
+            <div className="mb-1.5 flex flex-wrap gap-2 text-[11px] font-bold text-[#173b5c]">
+              <span className="rounded bg-[#e6f0f7] px-2 py-1">Students: {rows.length}</span>
+              <span className={`rounded px-2 py-1 ${dues ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>
+                Total {dues ? "Dues" : "Paid"}: {money(sum(rows, amountKey))}
+              </span>
+            </div>
+            {rows.length === 0 ? (
+              <p className="py-6 text-center text-sm font-semibold text-slate-500">
+                {dues ? "No dues. Everyone has paid up to this month." : "No fee has been received for these filters."}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {grouped.map(([g, list]) => {
+                  const t = tableFor(list);
+                  return (
+                    <div key={g}>
+                      <h4 className="mb-1 rounded bg-[#dbe9f4] px-2 py-1 text-[11px] font-bold text-[#173b5c]">{g} ({list.length} students)</h4>
+                      <DataTable
+                        heads={dues ? [...t.heads, "Action"] : t.heads}
+                        rows={[
+                          ...t.rows.map((r, i) =>
+                            dues
+                              ? [...r, <button key="b" type="button" onClick={() => openPay(list[i])} className="rounded border border-emerald-600 bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white hover:bg-emerald-700">Receive</button>]
+                              : r
+                          ),
+                          [...t.summary.map((c, n) => <b key={n}>{c}</b>), ...(dues ? [""] : [])],
+                        ]}
+                        maxHeight="300px"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Section>
+        )}
+      </FormShell>
+      {preview && <PrintPreview title={preview.title} html={preview.html} pageWidth={794} pageHeight={700} onClose={() => setPreview(null)} />}
+    </>
   );
 }

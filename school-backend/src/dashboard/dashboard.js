@@ -3,7 +3,7 @@ import { query } from '../config/db.js';
 export async function getDashboardSummary() {
   const tables = [
     ['enquiries','Enquiries'], ['registrations','Registrations'], ['students','Students'],
-    ['fee_receipts','Fee Receipts'], ['fee_dues','Fee Dues'], ['transport_allotments','Transport Allotments']
+    ['fee_receipts','Fee Receipts'], ['fee_dues','Fee Dues'], ['tr_allotments','Transport Allotments']
   ];
   const results = {};
   for (const [table, label] of tables) {

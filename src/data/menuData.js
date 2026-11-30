@@ -1,7 +1,7 @@
 export const mainSidebar = [
   
   "Student", "Fee", "Transport", "Library",  "Hostel",
-  "Store", "Staff & Salary",  "Health", "Account", "I-Card", "Visitor","SMS","Reports","Exit"
+  "Store", "Staff & Salary", "Health", "Account", "I-Card","SMS", "Visitor","Reports", "Exit"
 ];
 
 export const mainNavbar = [
@@ -30,8 +30,9 @@ export const feeNavbar = [
 ];
 
 export const transportSidebar = [
-  "Transport Allotment", "Conveyance Student", "Conveyance Amount",
-  "Vehiclewise Student Chart"
+  "Vehicle Master", "Route & Stop Master", "Transport Allotment",
+  "Conveyance Student", "Conveyance Amount", "Transport Collection",
+  "Vehiclewise Student Chart", "Repair & Maintenance"
 ];
 
 export const transportNavbar = [
