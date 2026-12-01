@@ -1797,13 +1797,13 @@ const openSlip = (row) => {
         </div>
       </div>
 
-      {/* ENQUIRY SLIP (A5) */}
+      {/* ENQUIRY SLIP (top half of A4) */}
       {slip && (
         <PrintPreview
           title={`Enquiry Slip - ${slip.enquiryNo}`}
           html={slipHtml}
-          pageWidth={559}
-          pageHeight={794}
+          pageWidth={794}
+          pageHeight={1123}
           onClose={() => setSlip(null)}
         />
       )}

@@ -32,152 +32,34 @@
 //   });
 // }
 
-import PDFDocument from "pdfkit";
-
-const NAVY = "#0b2a52";
-const HEAD_BG = "#c8dce9";
-const ZEBRA = "#f1f6fa";
+import { createStoreStylePdf } from "./storeStylePdf.js";
 
 const fmtNum = (n) =>
   Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
+/* Same PDF design as the Store reports (logo, school name, address, table). */
 export function createPdfReport(report, title = "School Report") {
-  return new Promise((resolve, reject) => {
-    const cols = report.columns || [];
-    const rows = report.rows || [];
-    const landscape = cols.length > 6;
+  const cols = report.columns || [];
+  const rows = report.rows || [];
 
-    const doc = new PDFDocument({
-      size: "A4",
-      layout: landscape ? "landscape" : "portrait",
-      margin: 28,
-      bufferPages: true,
-    });
-
-    const chunks = [];
-    doc.on("data", (c) => chunks.push(c));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
-
-    const left = doc.page.margins.left;
-    const pageWidth = doc.page.width - left - doc.page.margins.right;
-    const bottomLimit = doc.page.height - 42;
-    const PAD = 3;
-    const FONT = 7.5;
-
-    /* column widths: S.No fixed, others by content length */
-    const snoWidth = 26;
-    const weights = cols.map((c) => {
-      const sample = rows.slice(0, 60).map((r) => String(r[c.key] ?? "").length);
-      const avg = sample.length ? sample.reduce((a, b) => a + b, 0) / sample.length : 0;
-      return Math.min(Math.max(c.label.length, avg, 6), 30);
-    });
-    const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
-    const widths = weights.map((w) => ((pageWidth - snoWidth) * w) / weightSum);
-
-    /* ---- heading ---- */
-    doc.font("Helvetica-Bold").fontSize(15).fillColor(NAVY).text("SCHOOL MANAGEMENT SYSTEM", { align: "center" });
-    doc.moveDown(0.2).fontSize(12).text(title, { align: "center" });
-    doc.moveDown(0.3).font("Helvetica").fontSize(8).fillColor("#333");
-    doc.text(
-      `Generated: ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}   |   Records: ${report.total}${
-        report.truncated ? ` (showing first ${report.returned})` : ""
-      }`,
-      { align: "center" }
-    );
-    if (report.filterSummary?.length) {
-      doc.moveDown(0.15).text(report.filterSummary.join("   |   "), { align: "center" });
-    }
-    doc.moveDown(0.6);
-
-    let y = doc.y;
-
-    const drawHeader = () => {
-      doc.font("Helvetica-Bold").fontSize(FONT);
-      const h = Math.max(
-        ...cols.map((c, i) => doc.heightOfString(c.label, { width: widths[i] - PAD * 2 })),
-        10
-      ) + PAD * 2;
-
-      doc.rect(left, y, pageWidth, h).fill(HEAD_BG);
-      doc.fillColor(NAVY);
-      doc.text("S.No", left + PAD, y + PAD, { width: snoWidth - PAD * 2 });
-
-      let x = left + snoWidth;
-      cols.forEach((c, i) => {
-        doc.text(c.label, x + PAD, y + PAD, { width: widths[i] - PAD * 2 });
-        x += widths[i];
-      });
-      doc.rect(left, y, pageWidth, h).strokeColor("#7ca7c2").lineWidth(0.5).stroke();
-      y += h;
-    };
-
-    drawHeader();
-    doc.font("Helvetica").fontSize(FONT);
-
-    rows.forEach((row, index) => {
-      doc.font("Helvetica").fontSize(FONT);
-      const texts = cols.map((c) => String(row[c.key] ?? ""));
-      const h =
-        Math.max(
-          ...texts.map((t, i) => doc.heightOfString(t, { width: widths[i] - PAD * 2 })),
-          10
-        ) + PAD * 2;
-
-      if (y + h > bottomLimit) {
-        doc.addPage();
-        y = doc.page.margins.top;
-        drawHeader();
-        doc.font("Helvetica").fontSize(FONT);
-      }
-
-      if (index % 2 === 1) doc.rect(left, y, pageWidth, h).fill(ZEBRA);
-
-      doc.fillColor("#111");
-      doc.text(String(index + 1), left + PAD, y + PAD, { width: snoWidth - PAD * 2 });
-
-      let x = left + snoWidth;
-      texts.forEach((t, i) => {
-        doc.text(t, x + PAD, y + PAD, { width: widths[i] - PAD * 2 });
-        x += widths[i];
-      });
-
-      doc.moveTo(left, y + h).lineTo(left + pageWidth, y + h).strokeColor("#d5e0e8").lineWidth(0.4).stroke();
-      y += h;
-    });
-
-    if (!rows.length) {
-      doc.fillColor("#555").font("Helvetica-Oblique").fontSize(9)
-        .text("No records found for the selected filters.", left, y + 10, { width: pageWidth, align: "center" });
-      y += 30;
-    }
-
-    /* totals */
-    const totalKeys = Object.keys(report.totals || {});
-    if (totalKeys.length) {
-      if (y + 30 > bottomLimit) {
-        doc.addPage();
-        y = doc.page.margins.top;
-      }
-      doc.font("Helvetica-Bold").fontSize(8.5).fillColor(NAVY);
-      const line = totalKeys
+  const totalKeys = Object.keys(report.totals || {});
+  const summaryText = totalKeys.length
+    ? "Totals  -  " +
+      totalKeys
         .map((k) => `${cols.find((c) => c.key === k)?.label || k}: ${fmtNum(report.totals[k])}`)
-        .join("     ");
-      doc.text(`Totals  -  ${line}`, left, y + 8, { width: pageWidth });
-    }
+        .join("     ")
+    : "";
 
-    /* page numbers */
-    const range = doc.bufferedPageRange();
-    for (let i = 0; i < range.count; i++) {
-      doc.switchToPage(range.start + i);
-      const page = doc.page;
-      const savedBottom = page.margins.bottom;
-      page.margins.bottom = 0; // allow writing in the footer area without a new page
-      doc.font("Helvetica").fontSize(7).fillColor("#666")
-        .text(`Page ${i + 1} of ${range.count}`, left, page.height - 26, { width: pageWidth, align: "right" });
-      page.margins.bottom = savedBottom;
-    }
-
-    doc.end();
+  return createStoreStylePdf({
+    title,
+    recordsText: `Records: ${report.total}${report.truncated ? ` (showing first ${report.returned})` : ""}`,
+    filterSummary: report.filterSummary || [],
+    summaryText,
+    sections: [
+      {
+        columns: cols.map((c) => ({ key: c.key, label: c.label, num: Boolean(c.num) })),
+        rows,
+      },
+    ],
   });
 }

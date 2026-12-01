@@ -486,7 +486,7 @@ export default function TransportAllotment({ onClose }) {
         </Section>
       </FormShell>
 
-      {preview && <PrintPreview title="Transport Allotment Slip" html={preview} pageWidth={794} pageHeight={600} onClose={() => setPreview("")} />}
+      {preview && <PrintPreview title="Transport Allotment Slip" html={preview} pageWidth={794} pageHeight={1123} onClose={() => setPreview("")} />}
     </>
   );
 }

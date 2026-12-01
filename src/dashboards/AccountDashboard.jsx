@@ -1,5 +1,9 @@
 
 import { useState } from "react";
+import IncomeForm from "../forms/account/IncomeForm";
+import ExpenseForm from "../forms/account/ExpenseForm";
+import LedgerForm from "../forms/account/LedgerForm";
+import AccountReport from "../forms/account/AccountReport";
 import {
   Menu,
   X,
@@ -20,9 +24,19 @@ const icons = {
   Reports: FileText,
 };
 
+const forms = {
+  Income: IncomeForm,
+  Expense: ExpenseForm,
+  Ledger: LedgerForm,
+  Reports: AccountReport,
+};
+
 export default function AccountDashboard({ onBack }) {
-  const [active, setActive] = useState(items[0]);
+  // nothing is open until a section is chosen (same as the Store dashboard)
+  const [active, setActive] = useState(null);
   const [open, setOpen] = useState(false);
+
+  const Form = active ? forms[active] : null;
 
   const handleOpen = (item) => {
     setActive(item);
@@ -275,19 +289,23 @@ export default function AccountDashboard({ onBack }) {
           />
         )}
 
-        {/* DASHBOARD BACKGROUND */}
+        {/* BACKGROUND AND CONTENT */}
         <main
           className="
             fixed bottom-0 left-0 right-0
-            top-[54px] overflow-hidden
+            top-[54px] overflow-y-auto
             bg-cover bg-center bg-no-repeat
+            px-2 py-2 sm:px-4
             lg:left-[220px]
           "
           style={{
             backgroundImage:
-              "url('/images/account-dashboard.jpg')",
+              "url('/images/account-dashboard.jpg')"
           }}
-        />
+        >
+          {/* FORM WINDOW - each form draws its own header, sections and buttons */}
+          {Form && <Form key={active} onClose={() => setActive(null)} />}
+        </main>
 
       </div>
     </div>

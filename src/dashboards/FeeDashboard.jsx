@@ -94,6 +94,9 @@ const forms = {
   "Student Admission": FeeStudentAdmission,
   "Fee Format": FeeFormat,
   "Fee Dues": FeeDues,
+  // top bar
+  "Fee Collection Report": CollectionReport,
+  "Dues Report": FeeDues,
 };
 
 export default function FeeDashboard({ onBack }) {

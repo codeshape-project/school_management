@@ -10,6 +10,7 @@ import hostelRoutes from './hostel/hostelRoutes.js';
 import staffRoutes from './staff/staffRoutes.js';
 import icardRoutes from './icard/icardRoutes.js';
 import storeRoutes from './store/storeRoutes.js';
+import accountRoutes from './account/accountRoutes.js';
 import healthRoutes from './health/healthRoutes.js';
 import { env } from './config/env.js'; import { notFoundMiddleware } from './middleware/notFoundMiddleware.js'; import { errorMiddleware } from './middleware/errorMiddleware.js';
 
@@ -27,6 +28,8 @@ app.use('/api/hostel',hostelRoutes);
 app.use('/api/staff',staffRoutes);
 app.use('/api/icard',icardRoutes);
 app.use('/api/store', storeRoutes);
+app.use('/api/account', accountRoutes);
 app.use('/api/health', healthRoutes);
+
 app.use('/uploads',express.static('uploads'));
 app.use(notFoundMiddleware); app.use(errorMiddleware); export default app;

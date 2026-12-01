@@ -1,4 +1,5 @@
 import { SCHOOL_INFO } from "../config/schoolInfo";
+import { slipDocument, infoTable, bottomBlock, footBlock, amountInWords, inr, esc as escSlip } from "./halfSlip";
 
 /* HTML documents for the PrintPreview window (receipt, allotment slip, report) */
 
@@ -51,25 +52,67 @@ export function receiptHtml(r) {
     <div class="sign"><span>Parent / Guardian</span><span>Cashier</span></div>`);
 }
 
-/* ---------- allotment slip(s) ---------- */
-function slipBody(a, months) {
-  const list = (months || []).map((m) => m.month).join(", ");
-  return `<div class="slip">${header("Transport Allotment Slip")}
-    <table class="kv">
-      <tr><td class="k">Allotment No.</td><td>${esc(a.allotment_no || "-")}</td><td class="k">Session</td><td>${esc(a.session)}</td></tr>
-      <tr><td class="k">Student</td><td>${esc(a.student_name)}</td><td class="k">Adm. No.</td><td>${esc(a.admission_no || "-")}</td></tr>
-      <tr><td class="k">Class</td><td>${esc(a.class_name || "-")} ${esc(a.section || "")}</td><td class="k">Father</td><td>${esc(a.father_name || "-")}</td></tr>
-      <tr><td class="k">Route</td><td>${esc(a.route_name)}</td><td class="k">Pickup stop</td><td>${esc(a.stop_name)}</td></tr>
-      <tr><td class="k">Vehicle</td><td>${esc(a.vehicle_no)}</td><td class="k">Return vehicle</td><td>${esc(a.return_vehicle_no || a.vehicle_no)}</td></tr>
-      <tr><td class="k">Seat No.</td><td>${esc(a.seat_no || "-")}</td><td class="k">Contact</td><td>${esc(a.phone || "-")}</td></tr>
-      <tr><td class="k">Address</td><td colspan="3">${esc(a.address || "-")}</td></tr>
-      ${list ? `<tr><td class="k">Months</td><td colspan="3">${esc(list)}</td></tr>` : ""}
-    </table>
-    <div class="sign"><span>Parent / Guardian</span><span>Transport In-charge</span></div></div>`;
+/* ---------- allotment slip(s) ----------
+   Same design as the Purchase slip: top half of A4, no margin, no outer border.
+   Many slips in one print = two slips on every A4 sheet. */
+function allotmentSlip(a, months) {
+  const monthList = (months || []).map((m) => m.month).join(", ");
+  const cls = [a.class_name, a.section].filter(Boolean).join(" / ");
+
+  const list = [
+    ["Allotment No.", a.allotment_no || "-", { big: true }],
+    ["Session", a.session],
+    ["Student", a.student_name],
+    ["Adm. No.", a.admission_no],
+    ["Class", cls],
+    ["Father", a.father_name],
+    ["Contact", a.phone],
+    ["Seat No.", a.seat_no],
+    ["Route", a.route_name],
+    ["Pickup Stop", a.stop_name],
+    ["Vehicle", a.vehicle_no],
+    ["Return Vehicle", a.return_vehicle_no || a.vehicle_no],
+    ["Address", a.address, { full: true }],
+    ...(monthList ? [["Months", monthList, { full: true }]] : []),
+  ];
+
+  // fee box: from the saved allotment (total_*) or from the student list (amount / concession)
+  let rows = [];
+  let payable = 0;
+  if (a.total_payable !== undefined) {
+    payable = Number(a.total_payable) || 0;
+    rows = [
+      ["Monthly Fee", `₹ ${inr(a.stop_fee)}`, ""],
+      ["Total Payable", `₹ ${inr(payable)}`, "total"],
+      ["Paid", `₹ ${inr(a.total_paid)}`, "paid"],
+      ["Balance Due", `₹ ${inr(a.total_due)}`, "due"],
+    ];
+  } else if (a.amount !== undefined) {
+    payable = (Number(a.amount) || 0) - (Number(a.concession) || 0);
+    rows = [
+      ["Total Fee", `₹ ${inr(a.amount)}`, ""],
+      ["Concession", `₹ ${inr(a.concession)}`, ""],
+      ["Payable", `₹ ${inr(payable)}`, "total"],
+    ];
+  }
+
+  return `${infoTable(list)}
+  ${bottomBlock({
+    words: rows.length && payable > 0 ? `<div class="w">${escSlip(amountInWords(payable))}</div>` : "",
+    rows,
+  })}
+  ${footBlock(["Parent / Guardian", "Transport In-charge"])}`;
 }
 
-export const slipHtml = (a, months) => wrap(slipBody(a, months));
-export const slipsHtml = (rows) => wrap(rows.map((r) => slipBody(r, null)).join(""));
+const slipDoc = (items, batch) =>
+  slipDocument({
+    title: "Transport Allotment Slip",
+    batch,
+    slips: items.map(([a, months]) => ({ banner: "TRANSPORT ALLOTMENT SLIP", body: allotmentSlip(a, months) })),
+  });
+
+export const slipHtml = (a, months) => slipDoc([[a, months]], false);
+export const slipsHtml = (rows) => slipDoc(rows.map((r) => [r, null]), true);
 
 /* ---------- table report ----------
    groups: [{ name, heads, rows, summary? }]   (rows are arrays of cell text)   */

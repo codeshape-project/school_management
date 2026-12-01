@@ -1,5 +1,5 @@
-import FeeReceiptForm from "../fee/FeeReceiptForm";
+import FeeDues from "../fee/FeeDues";
 
 export default function StudentFeeDues({ onClose }) {
-  return <FeeReceiptForm onClose={onClose} />;
+  return <FeeDues onClose={onClose} />;
 }

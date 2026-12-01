@@ -1289,7 +1289,10 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { notify } from "../../components/Toast";
 import { printAdmissionSlip } from "../../utils/admissionSlip";
-
+import {
+  validateFullName,
+  validateIndianMobile,
+} from "./studentValidation";
 import {
   UserPlus, Search, Save, Printer, X, Upload, RefreshCw, Camera,
 } from "lucide-react";

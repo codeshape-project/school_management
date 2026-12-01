@@ -210,6 +210,16 @@ export function buildReceiptHtml(data) {
     .map((line) => `<div>${e(line)}</div>`)
     .join("");
 
+  // sheet "a4-half": A4 landscape paper, the standing (vertical) slip sits on its left half.
+  // Without it the slip keeps its old page (A5 portrait) - other modules rely on that.
+  const half = data.sheet === "a4-half";
+  const fillHeight = half
+    ? Math.max(
+        40,
+        215 - Math.max(data.items.length - 1, 0) * 26 - Math.max(data.details.length - 3, 0) * 16
+      )
+    : 215;
+
   const contactLine = [SCHOOL_INFO.address, SCHOOL_INFO.phone]
     .filter(Boolean)
     .join("  |  ");
@@ -225,7 +235,7 @@ export function buildReceiptHtml(data) {
 <title>${e(data.docTitle || "Fee Receipt")} ${e(data.recNo)}</title>
 <style>
   /* slip size = half of A4 (A5), standing / vertical */
-  @page { size: 148mm 210mm; margin: 6mm; }
+  ${half ? "@page { size: A4 landscape; margin: 0; }" : "@page { size: 148mm 210mm; margin: 6mm; }"}
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
@@ -236,6 +246,7 @@ export function buildReceiptHtml(data) {
   }
 
   .page { width: 100%; max-width: 136mm; margin: 0 auto; padding: 0; }
+  ${half ? ".page { width: 148mm; max-width: 148mm; margin: 0; padding: 6mm; } @media screen { .page { margin: 0 auto; } }" : ""}
 
   /* header: logo on the left, school name beside it */
   .head { display: flex; align-items: center; gap: 8px; }
@@ -294,7 +305,7 @@ export function buildReceiptHtml(data) {
   table.items th.amt { text-align: right; width: 32%; }
   table.items td { padding: 5px 8px; font-size: 11.5px; }
   table.items td.amt { text-align: right; }
-  table.items tr.fill td { height: 215px; }
+  table.items tr.fill td { height: ${fillHeight}px; }
   table.items tr.total td {
     background: #d6e6f7;
     font-weight: 800;

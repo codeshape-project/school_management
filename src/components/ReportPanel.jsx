@@ -608,23 +608,27 @@ export default function ReportPanel({
               allLabel="All"
             />
 
-            <SelectField
-              label={filterName("className", "Class")}
-              name="className"
-              value={filters.className}
-              onChange={handleFilterChange}
-              options={options.classes.map((v) => [v, v])}
-              allLabel="All"
-            />
+            {showFilter("className") && (
+              <SelectField
+                label={filterName("className", "Class")}
+                name="className"
+                value={filters.className}
+                onChange={handleFilterChange}
+                options={options.classes.map((v) => [v, v])}
+                allLabel="All"
+              />
+            )}
 
-            <SelectField
-              label={filterName("section", "Section")}
-              name="section"
-              value={filters.section}
-              onChange={handleFilterChange}
-              options={options.sections.map((v) => [v, v])}
-              allLabel="All"
-            />
+            {showFilter("section") && (
+              <SelectField
+                label={filterName("section", "Section")}
+                name="section"
+                value={filters.section}
+                onChange={handleFilterChange}
+                options={options.sections.map((v) => [v, v])}
+                allLabel="All"
+              />
+            )}
 
             {showFilter("status") && (
               <SelectField

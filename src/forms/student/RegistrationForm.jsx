@@ -1957,8 +1957,13 @@ import {
   Save,
   X,
 } from "lucide-react";
+import {
+  validateFullName,
+  validateIndianMobile,
+} from "./studentValidation";
 import PrintPreview from "../../components/PrintPreview";
 import { SCHOOL_INFO } from "../../config/schoolInfo";
+import { buildRegistrationSlip } from "../../utils/registrationSlip";
 // function generateComputerNumber() {
 //   const year = new Date().getFullYear();
 
@@ -2044,6 +2049,23 @@ const [registrationSlip, setRegistrationSlip] = useState(null);
       const data = Object.fromEntries(
         new FormData(e.currentTarget).entries()
       );
+      const nameError = validateFullName(data.studentName, "Student name");
+if (nameError) {
+  alert(nameError);
+  return;
+}
+
+const fatherError = validateFullName(data.fatherName, "Father's name");
+if (fatherError) {
+  alert(fatherError);
+  return;
+}
+
+const phoneError = validateIndianMobile(data.contactNo, "Contact number");
+if (phoneError) {
+  alert(phoneError);
+  return;
+}
 // Ensure Computer Number is always generated
 // if (!data.computerId) {
 //   data.computerId = generateComputerNumber();
@@ -2776,32 +2798,13 @@ fillForm(finalData);
       <PrintPreview
         title="Registration Slip"
         html={registrationSlip}
-        pageWidth={559}
-        pageHeight={794}
+        pageWidth={794}
+        pageHeight={1123}
         onClose={() => setShowRegistrationSlip(false)}
       />
     )}
     </>
   );
-}
-
-function buildRegistrationSlip(data) {
-  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-  const labels = {
-    computerId: "Computer Number", admissionNo: "Admission Number", enquiryNo: "Enquiry Number",
-    formNo: "Registration / Form Number", formDate: "Registration Date", session: "Session",
-    formFor: "Form For", className: "Class", studentName: "Student Name", fatherName: "Father's Name",
-    fatherQualification: "Father Qualification", motherName: "Mother's Name", motherQualification: "Mother Qualification",
-    address: "Address", city: "City", state: "State", contactNo: "Contact Number", gender: "Gender",
-    dateOfBirth: "Date of Birth", entranceDate: "Entrance Date", upto: "Upto", formSubmitDate: "Form Submit Date",
-    remarks: "Remarks",
-  };
-  const fields = Object.entries(labels).filter(([key]) => data[key]).map(([key, label]) => `<div class="item"><b>${esc(label)}:</b> ${esc(data[key])}</div>`).join("");
-  const today = new Date().toLocaleDateString("en-IN");
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Registration Slip</title><style>
-    @page{size:A5 portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;width:148mm;height:210mm;font-family:Arial,sans-serif;color:#142536;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .sheet{width:148mm;height:210mm;padding:5mm;border:1.2px solid #173b5c;overflow:hidden}.head{text-align:center;border-bottom:2px solid #173b5c;padding:0 0 3mm;margin-bottom:3mm}.head img{height:15mm;max-width:25mm;object-fit:contain}.school{font-size:17px;font-weight:800;margin:1mm 0}.address{font-size:9px}.heading{font-size:13px;font-weight:800;text-align:center;margin:3mm 0;padding:1.5mm;background:#e5eef5;border:1px solid #7896aa;letter-spacing:.5px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:2mm;margin-bottom:3mm;font-size:10px}.details{display:grid;grid-template-columns:1fr 1fr;gap:2mm 4mm;font-size:10px;line-height:1.25}.item{border-bottom:1px dotted #aab7c2;padding:1mm 0;overflow-wrap:anywhere}.item b{font-weight:700}.paid{margin-top:4mm;border:1px solid #173b5c;padding:3mm;text-align:right;font-size:13px;font-weight:800}.foot{display:flex;justify-content:space-between;align-items:end;margin-top:13mm;font-size:9px}.sign{border-top:1px solid #333;padding-top:1.5mm;min-width:38mm;text-align:center}@media print{html,body{width:148mm;height:210mm}.sheet{border:1.2px solid #173b5c}}
-    </style></head><body><main class="sheet"><header class="head">${SCHOOL_INFO.logo ? `<img src="${esc(window.location.origin + SCHOOL_INFO.logo)}" />` : ""}<div class="school">${esc(SCHOOL_INFO.name)}</div><div class="address">${esc(SCHOOL_INFO.address)}${SCHOOL_INFO.phone ? " | " + esc(SCHOOL_INFO.phone) : ""}</div></header><div class="heading">STUDENT REGISTRATION SLIP</div><div class="meta"><div><b>Slip Date:</b> ${today}</div><div style="text-align:right"><b>Registration:</b> ${esc(data.formNo || "-")}</div></div><section class="details">${fields}</section><div class="paid">Amount Paid: ₹ ${esc(data.amountPaid || "0")}</div><footer class="foot"><div>Computer generated registration slip</div><div class="sign">Authorized Signatory</div></footer></main></body></html>`;
 }
 
 /* =========================================================

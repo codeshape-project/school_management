@@ -7,6 +7,7 @@ import { authMiddleware } from '../middleware/authMiddleware.js';
 import { adminOnly } from '../middleware/roleMiddleware.js';
 import { ok } from '../utils/response.js';
 import * as svc from './libraryService.js';
+import { createStoreStylePdf } from '../pdf/storeStylePdf.js';
 
 const router = Router();
 router.use(authMiddleware, adminOnly);
@@ -99,54 +100,40 @@ router.get('/reports/excel', wrap(async (req, res) => {
 
 router.get('/reports/pdf', wrap(async (req, res) => {
   const d = await svc.reportData(req.query);
+
+  // [column label, key, right-aligned?]
+  const section = (title, cols, rows) => ({
+    title,
+    columns: cols.map(([label, key, num]) => ({ key, label, num: Boolean(num) })),
+    rows,
+  });
+
+  const pdf = await createStoreStylePdf({
+    title: 'Library Report',
+    sections: [
+      section('Book Stock',
+        [['Book No', 'no'], ['Title', 'title'], ['Total', 'total', 1], ['Available', 'available', 1], ['Issued', 'issued', 1]],
+        d.books.map((b) => ({
+          no: b.book_no, title: b.title, total: b.total_quantity, available: b.available_quantity,
+          issued: b.total_quantity - b.available_quantity,
+        }))),
+      section('Overdue Books',
+        [['Issue No', 'no'], ['Book', 'book'], ['Student', 'student'], ['Due Date', 'due'], ['Outstanding', 'out', 1]],
+        d.overdue.map((i) => ({
+          no: i.issue_no, book: `${i.book_no} ${i.title}`, student: i.student_name, due: day(i.due_date), out: i.outstanding,
+        }))),
+      section('Issue Register',
+        [['Issue No', 'no'], ['Book', 'book'], ['Student', 'student'], ['Issued', 'issued'], ['Due', 'due'], ['Qty', 'qty', 1], ['Status', 'status']],
+        d.issues.map((i) => ({
+          no: i.issue_no, book: `${i.book_no} ${i.title}`, student: i.student_name, issued: day(i.issue_date),
+          due: day(i.due_date), qty: i.issued_quantity, status: i.status,
+        }))),
+    ],
+  });
+
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', 'attachment; filename="library-report.pdf"');
-
-  const pdf = new PDFDocument({ margin: 40, size: 'A4' });
-  pdf.pipe(res);
-
-  const logo = findLogo();
-  if (logo) pdf.image(logo, 40, 35, { fit: [60, 60] });
-  pdf.fontSize(16).font('Helvetica-Bold').text(SCHOOL_NAME, 115, 42, { width: 420 });
-  pdf.fontSize(9).font('Helvetica').text(SCHOOL_ADDRESS, 115, 64, { width: 420 });
-  pdf.fontSize(13).font('Helvetica-Bold').text('LIBRARY REPORT', 40, 110, { width: 515, align: 'center' });
-
-  const table = (title, cols, rows) => {
-    if (pdf.y > 690) pdf.addPage();
-    pdf.moveDown(1).fontSize(11).font('Helvetica-Bold').text(title, 40, pdf.y);
-    pdf.moveDown(0.4);
-    const header = () => {
-      const y = pdf.y;
-      pdf.rect(40, y - 2, 515, 15).fill('#174f7b');
-      pdf.fillColor('#ffffff').fontSize(8).font('Helvetica-Bold');
-      let x = 44;
-      cols.forEach((c) => { pdf.text(c.h, x, y + 1, { width: c.w - 4, lineBreak: false }); x += c.w; });
-      pdf.fillColor('#000000');
-      pdf.y = y + 17;
-    };
-    header();
-    pdf.font('Helvetica').fontSize(8);
-    if (!rows.length) pdf.text('No records.', 44, pdf.y);
-    rows.forEach((r) => {
-      if (pdf.y > 780) { pdf.addPage(); header(); pdf.font('Helvetica').fontSize(8); }
-      const y = pdf.y;
-      let x = 44;
-      r.forEach((v, idx) => {
-        pdf.text(String(v ?? ''), x, y, { width: cols[idx].w - 4, height: 10, ellipsis: true, lineBreak: false });
-        x += cols[idx].w;
-      });
-      pdf.y = y + 13;
-    });
-  };
-
-  table('Book Stock', [{ h: 'Book No', w: 70 }, { h: 'Title', w: 230 }, { h: 'Total', w: 70 }, { h: 'Available', w: 75 }, { h: 'Issued', w: 70 }],
-    d.books.map((b) => [b.book_no, b.title, b.total_quantity, b.available_quantity, b.total_quantity - b.available_quantity]));
-  table('Overdue Books', [{ h: 'Issue No', w: 70 }, { h: 'Book', w: 190 }, { h: 'Student', w: 120 }, { h: 'Due Date', w: 75 }, { h: 'Out.', w: 60 }],
-    d.overdue.map((i) => [i.issue_no, `${i.book_no} ${i.title}`, i.student_name, day(i.due_date), i.outstanding]));
-  table('Issue Register', [{ h: 'Issue No', w: 65 }, { h: 'Book', w: 150 }, { h: 'Student', w: 105 }, { h: 'Issued', w: 70 }, { h: 'Due', w: 70 }, { h: 'Qty', w: 25 }, { h: 'Status', w: 30 }],
-    d.issues.map((i) => [i.issue_no, `${i.book_no} ${i.title}`, i.student_name, day(i.issue_date), day(i.due_date), i.issued_quantity, i.status]));
-
-  pdf.end();
+  res.send(pdf);
 }));
 
 export default router;

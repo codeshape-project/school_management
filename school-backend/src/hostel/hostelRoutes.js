@@ -7,6 +7,7 @@ import { authMiddleware } from '../middleware/authMiddleware.js';
 import { adminOnly } from '../middleware/roleMiddleware.js';
 import { ok } from '../utils/response.js';
 import * as svc from './hostelService.js';
+import { createStoreStylePdf } from '../pdf/storeStylePdf.js';
 
 const router = Router();
 router.use(authMiddleware, adminOnly);
@@ -114,60 +115,44 @@ router.get('/reports/excel', wrap(async (req, res) => {
 
 router.get('/reports/pdf', wrap(async (req, res) => {
   const d = await svc.reportData(req.query);
+
+  // [column label, key, right-aligned?]
+  const section = (title, cols, rows) => ({
+    title,
+    columns: cols.map(([label, key, num]) => ({ key, label, num: Boolean(num) })),
+    rows,
+  });
+
+  const pdf = await createStoreStylePdf({
+    title: 'Hostel Report',
+    sections: [
+      section('Hostel Occupancy',
+        [['Hostel', 'name'], ['Type', 'type'], ['Rooms', 'rooms', 1], ['Beds', 'beds', 1], ['Occupied', 'occupied', 1], ['Vacant', 'vacant', 1]],
+        d.hostels.map((h) => ({ name: h.name, type: h.hostel_type, rooms: h.room_count, beds: h.capacity, occupied: h.occupied, vacant: h.vacant }))),
+      section('Current Allotments',
+        [['Allot. No', 'no'], ['Student', 'student'], ['Class', 'cls'], ['Hostel', 'hostel'], ['Room', 'room'], ['Joined', 'joined']],
+        d.allotments.filter((a) => a.status === 'active').map((a) => ({
+          no: a.allotment_no, student: a.student_name, cls: `${a.class_name || ''} ${a.section || ''}`.trim(),
+          hostel: a.hostel_name, room: a.room_no, joined: day(a.join_date),
+        }))),
+      section('Fee Collection',
+        [['Receipt', 'no'], ['Date', 'date'], ['Student', 'student'], ['Hostel', 'hostel'], ['Mode', 'mode'], ['Amount', 'amount', 1]],
+        d.receipts.map((r) => ({
+          no: r.receipt_no, date: day(r.receipt_date), student: r.student_name, hostel: r.hostel_name,
+          mode: r.payment_mode, amount: amt(r.amount_paid),
+        }))),
+      section('Outstanding Dues',
+        [['Allot. No', 'no'], ['Student', 'student'], ['Hostel', 'hostel'], ['Charged', 'charged', 1], ['Paid', 'paid', 1], ['Due', 'due', 1]],
+        d.dues.map((a) => ({
+          no: a.allotment_no, student: a.student_name, hostel: a.hostel_name, charged: amt(a.charged),
+          paid: amt(Number(a.paid) + Number(a.discount)), due: amt(a.due),
+        }))),
+    ],
+  });
+
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', 'attachment; filename="hostel-report.pdf"');
-
-  const pdf = new PDFDocument({ margin: 40, size: 'A4' });
-  pdf.pipe(res);
-
-  const logo = findLogo();
-  if (logo) pdf.image(logo, 40, 35, { fit: [60, 60] });
-  pdf.fontSize(16).font('Helvetica-Bold').text(SCHOOL_NAME, 115, 42, { width: 420 });
-  pdf.fontSize(9).font('Helvetica').text(SCHOOL_ADDRESS, 115, 64, { width: 420 });
-  pdf.fontSize(13).font('Helvetica-Bold').text('HOSTEL REPORT', 40, 110, { width: 515, align: 'center' });
-
-  const table = (title, cols, rows) => {
-    if (pdf.y > 690) pdf.addPage();
-    pdf.moveDown(1).fontSize(11).font('Helvetica-Bold').text(title, 40, pdf.y);
-    pdf.moveDown(0.4);
-    const header = () => {
-      const y = pdf.y;
-      pdf.rect(40, y - 2, 515, 15).fill('#174f7b');
-      pdf.fillColor('#ffffff').fontSize(8).font('Helvetica-Bold');
-      let x = 44;
-      cols.forEach((c) => { pdf.text(c.h, x, y + 1, { width: c.w - 4, lineBreak: false }); x += c.w; });
-      pdf.fillColor('#000000');
-      pdf.y = y + 17;
-    };
-    header();
-    pdf.font('Helvetica').fontSize(8);
-    if (!rows.length) pdf.text('No records.', 44, pdf.y);
-    rows.forEach((r) => {
-      if (pdf.y > 780) { pdf.addPage(); header(); pdf.font('Helvetica').fontSize(8); }
-      const y = pdf.y;
-      let x = 44;
-      r.forEach((v, idx) => {
-        pdf.text(String(v ?? ''), x, y, { width: cols[idx].w - 4, height: 10, ellipsis: true, lineBreak: false });
-        x += cols[idx].w;
-      });
-      pdf.y = y + 13;
-    });
-  };
-
-  table('Hostel Occupancy',
-    [{ h: 'Hostel', w: 170 }, { h: 'Type', w: 60 }, { h: 'Rooms', w: 60 }, { h: 'Beds', w: 60 }, { h: 'Occupied', w: 85 }, { h: 'Vacant', w: 80 }],
-    d.hostels.map((h) => [h.name, h.hostel_type, h.room_count, h.capacity, h.occupied, h.vacant]));
-  table('Current Allotments',
-    [{ h: 'Allot. No', w: 65 }, { h: 'Student', w: 140 }, { h: 'Class', w: 70 }, { h: 'Hostel', w: 110 }, { h: 'Room', w: 50 }, { h: 'Joined', w: 80 }],
-    d.allotments.filter((a) => a.status === 'active').map((a) => [a.allotment_no, a.student_name, `${a.class_name || ''} ${a.section || ''}`.trim(), a.hostel_name, a.room_no, day(a.join_date)]));
-  table('Fee Collection',
-    [{ h: 'Receipt', w: 65 }, { h: 'Date', w: 65 }, { h: 'Student', w: 150 }, { h: 'Hostel', w: 110 }, { h: 'Mode', w: 55 }, { h: 'Amount', w: 70 }],
-    d.receipts.map((r) => [r.receipt_no, day(r.receipt_date), r.student_name, r.hostel_name, r.payment_mode, amt(r.amount_paid)]));
-  table('Outstanding Dues',
-    [{ h: 'Allot. No', w: 65 }, { h: 'Student', w: 150 }, { h: 'Hostel', w: 110 }, { h: 'Charged', w: 65 }, { h: 'Paid', w: 60 }, { h: 'Due', w: 65 }],
-    d.dues.map((a) => [a.allotment_no, a.student_name, a.hostel_name, amt(a.charged), amt(Number(a.paid) + Number(a.discount)), amt(a.due)]));
-
-  pdf.end();
+  res.send(pdf);
 }));
 
 export default router;
