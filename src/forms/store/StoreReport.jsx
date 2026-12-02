@@ -3,7 +3,7 @@ import { FileText, FileDown, FileSpreadsheet, Printer, RefreshCw, X, Filter, Lis
 import { storeApi } from "../../api/storeApi";
 import { notify } from "../../components/Toast";
 import PrintPreview from "../../components/PrintPreview";
-import { SCHOOL_INFO } from "../../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../../config/schoolInfo";
 import { FormShell, Section, Field, SelectField, ActionButton, DataTable } from "../library/libraryUi";
 import { StatCard } from "./storeParts";
 import { PAYMENT_MODES, ISSUE_TYPES, toOpts, escapeHtml, showCell, inr } from "./storeUtils";
@@ -183,7 +183,7 @@ export default function StoreReport({ onClose }) {
           .join("")
       : `<tr><td colspan="${shownColumns.length + 1}" style="text-align:center;padding:14px">No records found for the selected filters.</td></tr>`;
 
-    const logo = SCHOOL_INFO.logo ? `${window.location.origin}${SCHOOL_INFO.logo}` : "";
+    const logo = SCHOOL_INFO.logo ? `${schoolLogoUrl()}` : "";
     const summary = (report.summary || []).map((s) => `${s.label}: ${typeof s.value === "number" && /Amount|Paid|Due|Value|Purchase/.test(s.label) ? inr(s.value) : s.value}`).join("      ");
 
     setPrintHtml(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(report.title)}</title><style>

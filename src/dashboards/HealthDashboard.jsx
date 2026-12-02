@@ -1,5 +1,7 @@
 
 import { useState } from "react";
+import { useModuleAccess, NoAccessForm } from "../access/useAccess";
+import { SCHOOL_INFO } from "../config/schoolInfo";
 import HealthRecordForm from "../forms/health/HealthRecordForm";
 import MedicineStockForm from "../forms/health/MedicineStockForm";
 import HealthReport from "../forms/health/HealthReport";
@@ -33,6 +35,7 @@ const forms = {
 
 export default function HealthDashboard({ onBack }) {
   const [active, setActive] = useState(null);
+  const access = useModuleAccess('Health', active);
   const [open, setOpen] = useState(false);
 
   const handleOpen = (item) => {
@@ -40,7 +43,7 @@ export default function HealthDashboard({ onBack }) {
     setOpen(false);
   };
 
-  const Form = active ? forms[active] : null;
+  const Form = active ? (access.canSee(active) ? forms[active] : NoAccessForm) : null;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -72,8 +75,8 @@ export default function HealthDashboard({ onBack }) {
               rounded-full bg-white/10 p-1
             ">
               <img
-                src="/images/logo.png"
-                alt="CodeShape Academy logo"
+                src={SCHOOL_INFO.logo}
+                alt="School logo"
                 className="h-full w-full rounded-full object-contain"
               />
             </div>
@@ -82,7 +85,7 @@ export default function HealthDashboard({ onBack }) {
               mt-1.5 text-sm font-black
               tracking-wide text-white
             ">
-              CodeShape Academy
+              {SCHOOL_INFO.name}
             </p>
           </div>
 
@@ -91,7 +94,7 @@ export default function HealthDashboard({ onBack }) {
             flex-1 space-y-1 overflow-y-auto
             px-2 pb-4 pt-3
           ">
-            {items.map((item) => {
+            {access.filterItems(items).map((item) => {
               const Icon = icons[item];
 
               return (

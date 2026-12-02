@@ -16,6 +16,7 @@ export default function PrintPreview({
   html,
   pageWidth = 794,
   pageHeight = 1123,
+  toolbar = null,
   onClose,
 }) {
   const frameRef = useRef(null);
@@ -38,6 +39,7 @@ export default function PrintPreview({
           <h3 className="text-sm font-black">{title}</h3>
 
           <div className="flex items-center gap-2">
+            {toolbar}
             <button
               type="button"
               onClick={printNow}

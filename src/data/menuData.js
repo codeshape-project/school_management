@@ -1,7 +1,7 @@
 export const mainSidebar = [
   
   "Student", "Fee", "Transport", "Library",  "Hostel",
-  "Store", "Staff & Salary", "Health", "Account", "I-Card","SMS", "Visitor","Reports", "Exit"
+  "Store", "Staff & Salary", "Health", "Account", "I-Card","SMS", "Visitor","Reports", "Settings", "Exit"
 ];
 
 export const mainNavbar = [

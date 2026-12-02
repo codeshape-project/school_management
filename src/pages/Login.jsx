@@ -4451,7 +4451,7 @@ try {
                 onChange={(e) =>
                   setUsername(e.target.value)
                 }
-                placeholder="Admin Email"
+                placeholder="Admin Email / Staff ID"
                 autoComplete="username"
                 disabled={loading}
               />

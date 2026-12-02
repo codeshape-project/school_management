@@ -1,4 +1,4 @@
-import { SCHOOL_INFO } from "../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../config/schoolInfo";
 
 /* =========================================================
    AMOUNT IN WORDS (Indian system: Thousand, Lakh, Crore)
@@ -192,7 +192,7 @@ export function buildReceiptData(form, recordNo = "") {
 
 export function buildReceiptHtml(data) {
   const e = escapeHtml;
-  const logoUrl = `${window.location.origin}${SCHOOL_INFO.logo}`;
+  const logoUrl = `${schoolLogoUrl()}`;
 
   const itemRows = data.items
     .map(

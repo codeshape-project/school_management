@@ -12,6 +12,7 @@ import icardRoutes from './icard/icardRoutes.js';
 import storeRoutes from './store/storeRoutes.js';
 import accountRoutes from './account/accountRoutes.js';
 import healthRoutes from './health/healthRoutes.js';
+import settingsRoutes from './settings/settingsRoutes.js';
 import { env } from './config/env.js'; import { notFoundMiddleware } from './middleware/notFoundMiddleware.js'; import { errorMiddleware } from './middleware/errorMiddleware.js';
 
 const app=express();
@@ -30,6 +31,7 @@ app.use('/api/icard',icardRoutes);
 app.use('/api/store', storeRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/health', healthRoutes);
+app.use('/api/settings', settingsRoutes);
 
 app.use('/uploads',express.static('uploads'));
 app.use(notFoundMiddleware); app.use(errorMiddleware); export default app;

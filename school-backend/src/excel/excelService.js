@@ -1,3 +1,4 @@
+import { customLogoPath } from '../settings/schoolSettings.js';
 import fs from "node:fs";
 import path from "node:path";
 import { SCHOOL_NAME, SCHOOL_ADDRESS } from "../store/storeSchool.js";
@@ -13,6 +14,7 @@ const NAVY = "FF0B2A52";
 
 const findLogo = () =>
   [
+    customLogoPath(),
     path.resolve(process.cwd(), "../public/images/logo.png"),
     path.resolve(process.cwd(), "public/images/logo.png"),
   ].find((p) => fs.existsSync(p));

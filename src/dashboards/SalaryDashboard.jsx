@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useModuleAccess, NoAccessForm } from "../access/useAccess";
+import { SCHOOL_INFO } from "../config/schoolInfo";
 
 import {
   UserPlus,
@@ -49,6 +51,7 @@ const forms = {
 
 export default function SalaryDashboard({ onBack }) {
   const [active, setActive] = useState(null);
+  const access = useModuleAccess('Staff & Salary', active);
   const [open, setOpen] = useState(false);
 
   /* =========================================================
@@ -81,7 +84,7 @@ export default function SalaryDashboard({ onBack }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const Form = active ? forms[active] : null;
+  const Form = active ? (access.canSee(active) ? forms[active] : NoAccessForm) : null;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -145,7 +148,7 @@ export default function SalaryDashboard({ onBack }) {
   " 
 >
   <img 
-    src="/images/logo.png" 
+    src={SCHOOL_INFO.logo} 
     alt="School logo" 
     className="h-full w-full rounded-full object-contain" 
   />
@@ -160,7 +163,7 @@ export default function SalaryDashboard({ onBack }) {
                 text-white
               "
             >
-              CodeShape Academy
+              {SCHOOL_INFO.name}
             </p>
           </div>
 
@@ -179,7 +182,7 @@ export default function SalaryDashboard({ onBack }) {
               scrollbar-hide
             "
           >
-            {salarySidebar.map((item) => {
+            {access.filterItems(salarySidebar).map((item) => {
               const Icon = icons[item];
 
               return (

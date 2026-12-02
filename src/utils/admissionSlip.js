@@ -1,4 +1,4 @@
-import { SCHOOL_INFO } from "../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../config/schoolInfo";
 
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -58,7 +58,7 @@ export function buildAdmissionSlipHtml(d = {}) {
     : `<div class="photo empty">Paste<br>Passport Size<br>Photo</div>`;
 
   const logo = SCHOOL_INFO.logo
-    ? `<img class="logo" src="${escapeHtml(absoluteUrl(SCHOOL_INFO.logo))}" alt="" />`
+    ? `<img class="logo" src="${escapeHtml(schoolLogoUrl())}" alt="" />`
     : `<div class="logo"></div>`;
 
   const className = val(d.className) || val(d.admissionInClass);

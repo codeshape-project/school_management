@@ -1,4 +1,4 @@
-import { SCHOOL_INFO } from "../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../config/schoolInfo";
 import { slipDocument, infoTable, bottomBlock, footBlock, amountInWords, inr, esc as escSlip } from "./halfSlip";
 
 /* HTML documents for the PrintPreview window (receipt, allotment slip, report) */
@@ -28,7 +28,7 @@ const STYLE = `
 `;
 
 function header(title) {
-  const logo = SCHOOL_INFO.logo ? `<img src="${window.location.origin}${SCHOOL_INFO.logo}" alt="" />` : '<span class="sp"></span>';
+  const logo = SCHOOL_INFO.logo ? `<img src="${schoolLogoUrl()}" alt="" />` : '<span class="sp"></span>';
   return `<div class="head">${logo}<div class="t"><h1>${esc(SCHOOL_INFO.name)}</h1><p>${esc(SCHOOL_INFO.address)}</p>${
     SCHOOL_INFO.phone ? `<p>${esc(SCHOOL_INFO.phone)}</p>` : ""
   }</div><span class="sp"></span></div><div class="title">${esc(title)}</div>`;

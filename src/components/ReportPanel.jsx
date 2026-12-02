@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SCHOOL_INFO } from "../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../config/schoolInfo";
 
 import {
   ArrowLeft,
@@ -1068,7 +1068,7 @@ function buildPrintHtml(report, title) {
 </head>
 <body>
   <div class="head">
-    ${SCHOOL_INFO.logo ? `<img src="${window.location.origin}${SCHOOL_INFO.logo}" alt="" />` : '<span class="sp"></span>'}
+    ${SCHOOL_INFO.logo ? `<img src="${schoolLogoUrl()}" alt="" />` : '<span class="sp"></span>'}
     <div class="t"><h1>${escapeHtml(SCHOOL_INFO.name)}</h1><div class="addr">${escapeHtml(SCHOOL_INFO.address)}</div></div>
     <span class="sp"></span>
   </div>

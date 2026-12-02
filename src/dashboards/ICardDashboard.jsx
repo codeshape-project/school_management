@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { useModuleAccess, NoAccessForm } from "../access/useAccess";
 import { SCHOOL_INFO } from "../config/schoolInfo";
 import StudentICardForm from "../forms/icard/StudentICardForm";
 import StaffICardForm from "../forms/icard/StaffICardForm";
@@ -39,6 +40,7 @@ const forms = {
 
 export default function ICardDashboard({ onBack }) {
   const [active, setActive] = useState(null);
+  const access = useModuleAccess('I-Card', active);
   const [open, setOpen] = useState(false);
 
   const handleOpen = (item) => {
@@ -46,7 +48,7 @@ export default function ICardDashboard({ onBack }) {
     setOpen(false);
   };
 
-  const Form = active ? forms[active] : null;
+  const Form = active ? (access.canSee(active) ? forms[active] : NoAccessForm) : null;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -80,7 +82,7 @@ export default function ICardDashboard({ onBack }) {
               shadow-[0_0_15px_rgba(245,215,110,0.18)]
             ">
               <img
-                src="/images/logo.png"
+                src={SCHOOL_INFO.logo}
                 alt="School logo"
                 className="h-full w-full rounded-full object-contain"
               />
@@ -99,7 +101,7 @@ export default function ICardDashboard({ onBack }) {
             flex-1 space-y-1
             overflow-y-auto px-2 pb-4 pt-3
           ">
-            {items.map((item) => {
+            {access.filterItems(items).map((item) => {
               const Icon = icons[item];
 
               return (

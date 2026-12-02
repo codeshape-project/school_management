@@ -1,3 +1,4 @@
+import { customLogoPath } from '../settings/schoolSettings.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
@@ -15,6 +16,7 @@ const ZEBRA = '#f1f6fa';
 
 const findLogo = () =>
   [
+    customLogoPath(),
     path.resolve(process.cwd(), '../public/images/logo.png'),
     path.resolve(process.cwd(), 'public/images/logo.png'),
   ].find((p) => fs.existsSync(p));

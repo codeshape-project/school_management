@@ -1,4 +1,4 @@
-import { SCHOOL_INFO } from "../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../config/schoolInfo";
 
 /* =========================================================
    TRANSFER CERTIFICATE  (A4, one page)
@@ -45,7 +45,7 @@ const row = (no, label, value, { html = false } = {}) => `
   </div>`;
 
 export function buildTcSlipHtml(data = {}) {
-  const logo = SCHOOL_INFO.logo ? `${window.location.origin}${SCHOOL_INFO.logo}` : "";
+  const logo = SCHOOL_INFO.logo ? `${schoolLogoUrl()}` : "";
   const subject = (n) => text(data[`subject${n}`]);
   const subjectCell = (n) => `<span class="sub"><b>${n})</b><span>${esc(subject(n))}</span></span>`;
   const electiveCell = (n, subjectNo) => `<span class="sub"><b>${n})</b><span>${esc(subject(subjectNo))}</span></span>`;

@@ -3482,6 +3482,8 @@
 
 
 import { useState } from "react";
+import { useModuleAccess, NoAccessForm } from "../access/useAccess";
+import { SCHOOL_INFO } from "../config/schoolInfo";
 
 import {
   ClipboardList,
@@ -3548,6 +3550,7 @@ const forms = {
 
 export default function StudentDashboard({ onBack }) {
   const [active, setActive] = useState(null);
+  const access = useModuleAccess('Student', active);
   const [open, setOpen] = useState(false);
 
   /* =========================================================
@@ -3572,7 +3575,7 @@ export default function StudentDashboard({ onBack }) {
     setActive(null);
   };
 
-  const Form = active ? forms[active] : null;
+  const Form = active ? (access.canSee(active) ? forms[active] : NoAccessForm) : null;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -3636,7 +3639,7 @@ export default function StudentDashboard({ onBack }) {
   " 
 >
   <img 
-    src="/images/logo.png" 
+    src={SCHOOL_INFO.logo} 
     alt="School logo" 
     className="h-full w-full rounded-full object-contain" 
   />
@@ -3651,7 +3654,7 @@ export default function StudentDashboard({ onBack }) {
                 text-white
               "
             >
-              CodeShape Academy
+              {SCHOOL_INFO.name}
             </p>
           </div>
 
@@ -3670,7 +3673,7 @@ export default function StudentDashboard({ onBack }) {
               scrollbar-hide
             "
           >
-            {studentSidebar.map((item) => {
+            {access.filterItems(studentSidebar).map((item) => {
               const Icon = icons[item];
 
               return (

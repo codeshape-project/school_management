@@ -1,4 +1,4 @@
-import { SCHOOL_INFO } from "../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../config/schoolInfo";
 
 /* =========================================================
    PURCHASE SLIP
@@ -80,7 +80,7 @@ export function amountInWords(amount) {
 
 export function buildPurchaseSlipHtml(purchase) {
   const e = escapeHtml;
-  const logoUrl = `${window.location.origin}${SCHOOL_INFO.logo}`;
+  const logoUrl = `${schoolLogoUrl()}`;
   const contactLine = [SCHOOL_INFO.address, SCHOOL_INFO.phone].filter(Boolean).join("  |  ");
 
   const cell = (label, value) =>

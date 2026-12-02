@@ -1,4 +1,4 @@
-import { SCHOOL_INFO } from "../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../config/schoolInfo";
 import { amountInWords, formatMoney, slashDate } from "./feeReceipt";
 
 /*
@@ -102,7 +102,7 @@ export function buildSalarySlipData(row) {
 
 export function buildSalarySlipHtml(data) {
   const e = escapeHtml;
-  const logoUrl = `${window.location.origin}${SCHOOL_INFO.logo}`;
+  const logoUrl = `${schoolLogoUrl()}`;
   const contactLine = [SCHOOL_INFO.address, SCHOOL_INFO.phone].filter(Boolean).join("  |  ");
 
   const pair = (label, value) =>

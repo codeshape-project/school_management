@@ -1,5 +1,7 @@
 
 import { useState } from "react";
+import { useModuleAccess, NoAccessForm } from "../access/useAccess";
+import { SCHOOL_INFO } from "../config/schoolInfo";
 import IncomeForm from "../forms/account/IncomeForm";
 import ExpenseForm from "../forms/account/ExpenseForm";
 import LedgerForm from "../forms/account/LedgerForm";
@@ -34,9 +36,10 @@ const forms = {
 export default function AccountDashboard({ onBack }) {
   // nothing is open until a section is chosen (same as the Store dashboard)
   const [active, setActive] = useState(null);
+  const access = useModuleAccess('Account', active);
   const [open, setOpen] = useState(false);
 
-  const Form = active ? forms[active] : null;
+  const Form = active ? (access.canSee(active) ? forms[active] : NoAccessForm) : null;
 
   const handleOpen = (item) => {
     setActive(item);
@@ -73,8 +76,8 @@ export default function AccountDashboard({ onBack }) {
               rounded-full bg-white/10 p-1
             ">
               <img
-                src="/images/logo.png"
-                alt="CodeShape Academy logo"
+                src={SCHOOL_INFO.logo}
+                alt="School logo"
                 className="h-full w-full rounded-full object-contain"
               />
             </div>
@@ -83,7 +86,7 @@ export default function AccountDashboard({ onBack }) {
               mt-1.5 text-sm font-black
               tracking-wide text-white
             ">
-              CodeShape Academy
+              {SCHOOL_INFO.name}
             </p>
           </div>
 
@@ -92,7 +95,7 @@ export default function AccountDashboard({ onBack }) {
             flex-1 space-y-1 overflow-y-auto
             px-2 pb-4 pt-3
           ">
-            {items.map((item) => {
+            {access.filterItems(items).map((item) => {
               const Icon = icons[item];
 
               return (

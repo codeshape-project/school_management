@@ -1,4 +1,4 @@
-import { SCHOOL_INFO } from "../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../config/schoolInfo";
 import { amountInWords, inr, slashDate } from "./purchaseSlip";
 
 /* =========================================================
@@ -114,7 +114,7 @@ export function footBlock(signs = [], left = "") {
    slips = [{ banner: "PURCHASE SLIP", body: "<table>...</table>..." }]
 --------------------------------------------------------- */
 export function slipDocument({ title, slips, batch = false, bordered = false }) {
-  const logoUrl = `${window.location.origin}${SCHOOL_INFO.logo}`;
+  const logoUrl = `${schoolLogoUrl()}`;
   const contactLine = [SCHOOL_INFO.address, SCHOOL_INFO.phone].filter(Boolean).join("  |  ");
 
   const one = (s) => `<div class="slip ${batch ? "fixed" : ""} ${bordered ? "bordered" : ""}">

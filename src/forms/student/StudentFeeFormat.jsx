@@ -733,7 +733,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IndianRupee, Lock, Plus, Printer, Save, Trash2, X } from "lucide-react";
 import { getFeeFormat, saveForm, updateFeeFormat } from "../../api/formApi";
-import { SCHOOL_INFO } from "../../config/schoolInfo";
+import { SCHOOL_INFO, schoolLogoUrl } from "../../config/schoolInfo";
 
 /* =========================================================
    FEE FORMAT
@@ -985,7 +985,7 @@ export default function StudentFeeFormat({ onClose }) {
         tfoot td{font-weight:bold;background:#f3f6f9}
       </style></head><body>
       <div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid #0b2a52;padding-bottom:6px;margin-bottom:6px">
-        ${SCHOOL_INFO.logo ? `<img src="${window.location.origin}${SCHOOL_INFO.logo}" alt="" style="width:56px;height:56px;object-fit:contain" />` : '<span style="width:56px"></span>'}
+        ${SCHOOL_INFO.logo ? `<img src="${schoolLogoUrl()}" alt="" style="width:56px;height:56px;object-fit:contain" />` : '<span style="width:56px"></span>'}
         <div style="flex:1;text-align:center"><h1>${escapeHtml(SCHOOL_INFO.name)}</h1>
         <div class="sub" style="margin-bottom:0">${escapeHtml(SCHOOL_INFO.address)}</div></div>
         <span style="width:56px"></span>

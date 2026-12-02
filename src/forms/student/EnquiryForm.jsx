@@ -1022,6 +1022,7 @@ import PrintPreview from "../../components/PrintPreview";
 import {
   buildEnquirySlipData,
   buildEnquirySlipHtml,
+  SLIP_POSITIONS,
 } from "../../utils/enquirySlip";
 
 import { useMemo, useState } from "react";
@@ -1155,9 +1156,27 @@ export default function EnquiryForm({ onClose }) {
 
   const isAdmission = form.purposeType !== "Other";
 
+  // 4 slips fit on one A4 sheet: choose which quarter this slip is printed in
+  const [slipPos, setSlipPos] = useState(() => {
+    try {
+      return Number(localStorage.getItem("enquirySlipPos")) || 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  const changeSlipPos = (value) => {
+    setSlipPos(value);
+    try {
+      localStorage.setItem("enquirySlipPos", String(value));
+    } catch {
+      /* position is only a convenience */
+    }
+  };
+
   const slipHtml = useMemo(
-    () => (slip ? buildEnquirySlipHtml(slip) : ""),
-    [slip]
+    () => (slip ? buildEnquirySlipHtml(slip, slipPos) : ""),
+    [slip, slipPos]
   );
 
   const set = (field, value) => {
@@ -1797,13 +1816,29 @@ const openSlip = (row) => {
         </div>
       </div>
 
-      {/* ENQUIRY SLIP (top half of A4) */}
+      {/* ENQUIRY SLIP (one quarter of A4 - four slips per sheet) */}
       {slip && (
         <PrintPreview
           title={`Enquiry Slip - ${slip.enquiryNo}`}
           html={slipHtml}
           pageWidth={794}
           pageHeight={1123}
+          toolbar={
+            <label className="flex items-center gap-1.5 text-[11px] font-bold">
+              Position on sheet
+              <select
+                value={slipPos}
+                onChange={(e) => changeSlipPos(Number(e.target.value))}
+                className="h-8 rounded-md border border-white/60 bg-white px-2 text-[11px] font-bold text-[#0b2a52]"
+              >
+                {SLIP_POSITIONS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          }
           onClose={() => setSlip(null)}
         />
       )}

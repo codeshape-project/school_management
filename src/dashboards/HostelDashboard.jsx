@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useModuleAccess, NoAccessForm } from "../access/useAccess";
+import { SCHOOL_INFO } from "../config/schoolInfo";
 
 import {
   Building2,
@@ -53,6 +55,7 @@ const forms = {
 
 export default function HostelDashboard({ onBack }) {
   const [active, setActive] = useState(null);
+  const access = useModuleAccess('Hostel', active);
   const [open, setOpen] = useState(false);
 
   /* =========================================================
@@ -85,7 +88,7 @@ export default function HostelDashboard({ onBack }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const Form = active ? forms[active] : null;
+  const Form = active ? (access.canSee(active) ? forms[active] : NoAccessForm) : null;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -149,7 +152,7 @@ export default function HostelDashboard({ onBack }) {
   " 
 >
   <img 
-    src="/images/logo.png" 
+    src={SCHOOL_INFO.logo} 
     alt="School logo" 
     className="h-full w-full rounded-full object-contain" 
   />
@@ -164,7 +167,7 @@ export default function HostelDashboard({ onBack }) {
                 text-white
               "
             >
-              CodeShape Academy
+              {SCHOOL_INFO.name}
             </p>
           </div>
 
@@ -183,7 +186,7 @@ export default function HostelDashboard({ onBack }) {
               scrollbar-hide
             "
           >
-            {hostelSidebar.map((item) => {
+            {access.filterItems(hostelSidebar).map((item) => {
               const Icon = icons[item];
 
               return (

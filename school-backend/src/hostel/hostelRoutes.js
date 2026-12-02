@@ -1,3 +1,5 @@
+import { SCHOOL_NAME, SCHOOL_ADDRESS } from '../store/storeSchool.js';
+import { customLogoPath } from '../settings/schoolSettings.js';
 import { Router } from 'express';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
@@ -20,12 +22,11 @@ const wrap = (fn) => async (req, res, next) => {
   }
 };
 
-const SCHOOL_NAME = 'CodeShape Academy';
-const SCHOOL_ADDRESS = 'BHU, Lanka Varanasi, 221005';
 const day = (v) => (v ? String(v instanceof Date ? v.toISOString() : v).slice(0, 10) : '');
 const amt = (v) => Number(v || 0).toFixed(2);
 const findLogo = () =>
   [
+    customLogoPath(),
     path.resolve(process.cwd(), '../public/images/logo.png'),
     path.resolve(process.cwd(), 'public/images/logo.png'),
   ].find((p) => fs.existsSync(p));

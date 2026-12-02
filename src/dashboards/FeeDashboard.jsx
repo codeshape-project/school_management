@@ -75,6 +75,8 @@
 // }
 
 import { useState } from "react";
+import { useModuleAccess, NoAccessForm } from "../access/useAccess";
+import { SCHOOL_INFO } from "../config/schoolInfo";
 import { Menu, X, ChevronRight, LogOut } from "lucide-react";
 import { feeSidebar, feeNavbar } from "../data/menuData";
 
@@ -101,6 +103,7 @@ const forms = {
 
 export default function FeeDashboard({ onBack }) {
   const [active, setActive] = useState(null);
+  const access = useModuleAccess('Fee', active);
   const [open, setOpen] = useState(false);
 
   const handleOpenForm = (item) => {
@@ -116,7 +119,7 @@ export default function FeeDashboard({ onBack }) {
     setActive(null);
   };
 
-  const Form = active ? forms[active] : null;
+  const Form = active ? (access.canSee(active) ? forms[active] : NoAccessForm) : null;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -188,7 +191,7 @@ export default function FeeDashboard({ onBack }) {
   " 
 >
   <img 
-    src="/images/logo.png" 
+    src={SCHOOL_INFO.logo} 
     alt="School logo" 
     className="h-full w-full rounded-full object-contain" 
   />
@@ -203,7 +206,7 @@ export default function FeeDashboard({ onBack }) {
                 text-white
               "
             >
-              CodeShape Academy
+              {SCHOOL_INFO.name}
             </p>
           </div>
 
@@ -213,7 +216,7 @@ export default function FeeDashboard({ onBack }) {
 
           {/* SIDEBAR MENU */}
           <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-4 pt-1 scrollbar-hide">
-            {feeSidebar.map((item) => (
+            {access.filterItems(feeSidebar).map((item) => (
               <button
                 key={item}
                 onClick={() => handleOpenForm(item)}

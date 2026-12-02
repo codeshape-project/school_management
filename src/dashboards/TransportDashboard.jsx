@@ -69,6 +69,8 @@
 // }
 
 import { useState } from "react";
+import { useModuleAccess, NoAccessForm } from "../access/useAccess";
+import { SCHOOL_INFO } from "../config/schoolInfo";
 import { Menu, X, ChevronRight, LogOut } from "lucide-react";
 import { transportSidebar, transportNavbar } from "../data/menuData";
 
@@ -102,6 +104,7 @@ const forms = {
 
 export default function TransportDashboard({ onBack }) {
   const [active, setActive] = useState(null);
+  const access = useModuleAccess('Transport', active);
   const [open, setOpen] = useState(false);
 
   const handleOpenForm = (item) => {
@@ -116,7 +119,7 @@ export default function TransportDashboard({ onBack }) {
     setActive(null);
   };
 
-  const Form = active ? forms[active] : null;
+  const Form = active ? (access.canSee(active) ? forms[active] : NoAccessForm) : null;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -186,7 +189,7 @@ export default function TransportDashboard({ onBack }) {
   shadow-[0_0_15px_rgba(245,215,110,0.18)]
 ">
   <img
-    src="/images/logo.png"
+    src={SCHOOL_INFO.logo}
     alt="School logo"
     className="h-full w-full rounded-full object-contain"
   />
@@ -201,7 +204,7 @@ export default function TransportDashboard({ onBack }) {
                 text-white
               "
             >
-              CodeShape Academy
+              {SCHOOL_INFO.name}
             </p>
           </div>
 
@@ -212,7 +215,7 @@ export default function TransportDashboard({ onBack }) {
 
           {/* SIDEBAR MENU */}
           <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-4 pt-1 scrollbar-hide">
-            {transportSidebar.map((item) => (
+            {access.filterItems(transportSidebar).map((item) => (
               <button
                 key={item}
                 onClick={() => handleOpenForm(item)}

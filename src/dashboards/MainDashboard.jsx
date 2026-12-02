@@ -2114,13 +2114,18 @@ import {
   X,
   ChevronRight,
   FileBarChart2,
+  Settings as SettingsIcon,
 } from "lucide-react";
 
 import { mainSidebar, mainNavbar } from "../data/menuData";
 import ReportDashboard from "./ReportDashboard";
+import { SCHOOL_INFO } from "../config/schoolInfo";
+import { canOpenModule } from "../access/accessStore";
+import { useCurrentUser } from "../access/useAccess";
 
 const icons = {
   Reports: FileBarChart2,
+  Settings: SettingsIcon,
   Student: GraduationCap,
   Fee: IndianRupee,
   Transport: BusFront,
@@ -2158,12 +2163,16 @@ const moduleMap = {
 export default function MainDashboard({ onOpenModule, onLogout }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(null);
+  const user = useCurrentUser();
+  const navModule = (item) => Object.keys(moduleMap).find((key) => moduleMap[key] === item) || item;
+  const allowed = (item) => item === "Exit" || canOpenModule(user, navModule(item));
 
   /* =========================================
      OPEN MODULE
   ========================================= */
 
   const handleModuleOpen = (item) => {
+    if (!allowed(item)) return;
     setActive(item);
 
     const sidebarModule = mainSidebar.includes(item)
@@ -2255,7 +2264,7 @@ export default function MainDashboard({ onOpenModule, onLogout }) {
   shadow-[0_0_15px_rgba(245,215,110,0.18)]
 ">
   <img
-    src="/images/logo.png"
+    src={SCHOOL_INFO.logo}
     alt="School logo"
     className="h-full w-full rounded-full object-contain"
   />
@@ -2272,7 +2281,7 @@ export default function MainDashboard({ onOpenModule, onLogout }) {
                 text-white
               "
             >
-              CodeShape Academy
+              {SCHOOL_INFO.name}
             </p>
 
           </div>
@@ -2296,7 +2305,7 @@ export default function MainDashboard({ onOpenModule, onLogout }) {
             "
           >
 
-            {mainSidebar.map((item) => {
+            {mainSidebar.filter(allowed).map((item) => {
 
               const Icon = icons[item];
 
@@ -2606,7 +2615,7 @@ export default function MainDashboard({ onOpenModule, onLogout }) {
               "
             >
 
-              {mainNavbar.map((item) => (
+              {mainNavbar.filter(allowed).map((item) => (
 
                 <button
                   key={item}

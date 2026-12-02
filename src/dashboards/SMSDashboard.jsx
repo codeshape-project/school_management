@@ -1,5 +1,7 @@
 
 import { useState } from "react";
+import { useModuleAccess, NoAccessForm } from "../access/useAccess";
+import { SCHOOL_INFO } from "../config/schoolInfo";
 import {
   Menu,
   X,
@@ -27,6 +29,7 @@ const itemIcons = {
 
 export default function SMSDashboard({ onBack }) {
   const [active, setActive] = useState(items[0]);
+  const access = useModuleAccess('SMS', active);
   const [open, setOpen] = useState(false);
 
   return (
@@ -44,20 +47,20 @@ export default function SMSDashboard({ onBack }) {
           <div className="flex h-[100px] shrink-0 flex-col items-center justify-center border-b border-[#58bdf5]/30 bg-gradient-to-b from-[#08234d] to-[#061a3a]">
             <div className="h-16 w-16 overflow-hidden rounded-full bg-white/10 p-1">
               <img
-                src="/images/logo.png"
+                src={SCHOOL_INFO.logo}
                 alt="School logo"
                 className="h-full w-full rounded-full object-contain"
               />
             </div>
 
             <p className="mt-1 text-sm font-black tracking-wide text-white">
-              CodeShape Academy
+              {SCHOOL_INFO.name}
             </p>
           </div>
 
           {/* Sidebar Menu */}
           <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-5">
-            {items.map((item) => {
+            {access.filterItems(items).map((item) => {
               const Icon = itemIcons[item];
 
               return (

@@ -1,4 +1,2 @@
-// School details printed at the top of every Health PDF / Excel report.
-// Same values as the Library and Hostel reports - change them here for the Health reports.
-export const SCHOOL_NAME = 'CodeShape Academy';
-export const SCHOOL_ADDRESS = 'BHU, Lanka Varanasi, 221005';
+// Same school details as every other report - edit them in Settings -> School Profile.
+export { SCHOOL_NAME, SCHOOL_ADDRESS } from '../store/storeSchool.js';
