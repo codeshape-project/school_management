@@ -1951,16 +1951,13 @@
 
 
 import { saveForm, searchRecords } from "../../api/formApi";
+import { notify } from "../../components/Toast";
 import { useEffect, useRef, useState } from "react";
 import {
   FilePenLine,
   Save,
   X,
 } from "lucide-react";
-import {
-  validateFullName,
-  validateIndianMobile,
-} from "./studentValidation";
 import PrintPreview from "../../components/PrintPreview";
 import { SCHOOL_INFO } from "../../config/schoolInfo";
 import { buildRegistrationSlip } from "../../utils/registrationSlip";
@@ -2025,9 +2022,40 @@ const [registrationSlip, setRegistrationSlip] = useState(null);
       contactNo: row.phone || data.mobile || data.contactNo,
       className: row.class_name || data.className,
       session: data.session,
+      gender: data.gender,
+      dateOfBirth: data.dateOfBirth,
+      remarks: data.remark || data.remarks,
     });
 
     setEnquiryValue("");
+  };
+
+  // type the enquiry number + Enter: the enquiry's data comes into the form
+  const lookupEnquiry = async (value) => {
+    const no = String(value || "").trim();
+    if (!no) return;
+
+    try {
+      const result = await searchRecords("enquiry", "enquiryNo", no);
+      const rows = result?.data || [];
+      const row =
+        rows.find((r) => String(r.record_no || "").toLowerCase() === no.toLowerCase()) ||
+        (rows.length === 1 ? rows[0] : null);
+
+      if (!row) {
+        notify.error(`No enquiry found with number ${no}.`);
+        return;
+      }
+      if (String(row.form_data?.purposeType || "").trim() === "Other") {
+        notify.error(`Enquiry ${row.record_no} is not an admission enquiry.`);
+        return;
+      }
+
+      pickEnquiry(row);
+      notify.success(`Enquiry details loaded: ${row.name || row.form_data?.name || ""}`);
+    } catch (err) {
+      notify.error(err.message || "Unable to search the enquiry number.");
+    }
   };
 
   const pickStudent = (row) => {
@@ -2049,23 +2077,6 @@ const [registrationSlip, setRegistrationSlip] = useState(null);
       const data = Object.fromEntries(
         new FormData(e.currentTarget).entries()
       );
-      const nameError = validateFullName(data.studentName, "Student name");
-if (nameError) {
-  alert(nameError);
-  return;
-}
-
-const fatherError = validateFullName(data.fatherName, "Father's name");
-if (fatherError) {
-  alert(fatherError);
-  return;
-}
-
-const phoneError = validateIndianMobile(data.contactNo, "Contact number");
-if (phoneError) {
-  alert(phoneError);
-  return;
-}
 // Ensure Computer Number is always generated
 // if (!data.computerId) {
 //   data.computerId = generateComputerNumber();
@@ -2080,7 +2091,6 @@ if (phoneError) {
       const finalData = {
   ...data,
   formNo: savedRecord?.record_no || data.formNo,
-  computerId: savedRecord?.form_data?.computerId || data.computerId || "",
 };
 fillForm(finalData);
       // The backend persists these generated values in form_data. Fetch them
@@ -2263,23 +2273,11 @@ fillForm(finalData);
                   lg:grid-cols-4
                 "
               >
-          <Field
-  name="computerId"
-  label="Computer Number (Auto)"
-  placeholder="Generated on Save"
-  readOnly
-/>
-
-                <Field
-                  name="admissionNo"
-                  label="Adm. No."
-                  placeholder="Admission No."
-                />
-
                 <Field
                   name="enquiryNo"
-                  label="Enquiry No"
-                  placeholder="Enquiry No."
+                  label="Enquiry No (press Enter)"
+                  placeholder="ENQ-2026-0001"
+                  onEnter={lookupEnquiry}
                 />
 
                 <Field
@@ -2880,6 +2878,7 @@ function Field({
   name,
   disabled = false,
   readOnly = false,
+  onEnter,
 }) {
   return (
     <div className="min-w-0">
@@ -2891,6 +2890,16 @@ function Field({
         placeholder={placeholder}
         disabled={disabled}
         readOnly={readOnly}
+        autoComplete={onEnter ? "off" : undefined}
+        onKeyDown={
+          onEnter
+            ? (e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault(); // Enter must not save the form
+                onEnter(e.currentTarget.value);
+              }
+            : undefined
+        }
         className={`${inputClass} ${
           disabled || readOnly
             ? "bg-slate-100 text-slate-600"

@@ -3,7 +3,7 @@ import { AlertCircle, Search, Printer, Download, X } from "lucide-react";
 import { feeAccountApi } from "../../api/feeAccountApi";
 import { notify } from "../../components/Toast";
 import StudentSuggest from "../../components/StudentSuggest";
-import PrintPreview from "../../components/PrintPreview";
+import PrintPreview from "../../components/FeePrintPreview";
 import { duesHtml, ledgerHtml } from "../../utils/feeReports";
 import {
   FormShell, Section, Field, SelectField, ActionButton, DataTable, inputClass, labelClass,

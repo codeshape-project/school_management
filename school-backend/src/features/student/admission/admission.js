@@ -1,6 +1,11 @@
 import { query } from '../../../config/db.js';
 import { generateNumber } from '../../../utils/generateNumber.js';
-import { listRecords, searchRecords, normalizeRecord } from '../../recordService.js';
+import {
+  listRecords,
+  searchRecords,
+  normalizeRecord,
+  nextSequentialValue,
+} from '../../recordService.js';
 
 const clean = (value) => String(value ?? '').trim();
 
@@ -22,6 +27,58 @@ async function nextAdmissionFormNo() {
 
   return `${prefix}${String(result.rows[0].n).padStart(4, '0')}`;
 }
+
+/* Computer number is made here, when the student is admitted: CMP-2026-0001, 0002 ...
+   The count goes on after the computer numbers that older registrations already have. */
+async function nextComputerId() {
+  const year = new Date().getFullYear();
+  const sequence = await nextSequentialValue(
+    'CMP',
+    "form_data->>'computerId'",
+    "(SELECT form_data FROM registrations UNION ALL SELECT form_data FROM students) AS computer_ids"
+  );
+  return generateNumber('CMP', year, sequence);
+}
+
+/* One student can be admitted only once.
+   A second admission is refused when ANY of these already belongs to another student:
+   admission number, computer number or the registration / form number. */
+async function findAlreadyAdmitted(payload, common, excludeId) {
+  const checks = [
+    ['LOWER(TRIM(admission_no))', clean(common.admissionNo)],
+    ["LOWER(TRIM(form_data->>'computerId'))", clean(payload.computerId)],
+    ["LOWER(TRIM(form_data->>'registrationNo'))", clean(payload.registrationNo)],
+  ].filter(([, value]) => value);
+
+  if (!checks.length) return null;
+
+  const params = [];
+  const conditions = checks.map(([expr, value]) => {
+    params.push(value.toLowerCase());
+    return `${expr} = $${params.length}`;
+  });
+
+  let sql = `SELECT ${SELECT_COLUMNS} FROM students WHERE (${conditions.join(' OR ')})`;
+  if (excludeId) {
+    params.push(excludeId);
+    sql += ` AND id <> $${params.length}`;
+  }
+
+  const result = await query(`${sql} LIMIT 1`, params);
+  return result.rows[0] || null;
+}
+
+const alreadyDoneError = (row) => {
+  const number =
+    clean(row.admission_no) ||
+    clean(row.form_data?.admissionNo) ||
+    clean(row.form_data?.admissionFormNo) ||
+    clean(row.record_no);
+  return Object.assign(
+    new Error(`Student admission already done with admission number ${number}.`),
+    { status: 409 }
+  );
+};
 
 export async function getByFormNo(formNo) {
   const term = clean(formNo);
@@ -53,6 +110,15 @@ export async function save(data = {}, userId) {
   });
 
   const existing = await getByFormNo(payload.admissionFormNo);
+
+  // the computer number is automatic: keep the one the student already has, otherwise make a new one
+  const keptComputerId = clean(existing?.form_data?.computerId);
+  const givenComputerId = clean(payload.computerId); // e.g. brought in from an older registration
+
+  const duplicate = await findAlreadyAdmitted(payload, common, existing?.id);
+  if (duplicate) throw alreadyDoneError(duplicate);
+
+  payload.computerId = keptComputerId || givenComputerId || (await nextComputerId());
 
   /* UPDATE */
   if (existing) {

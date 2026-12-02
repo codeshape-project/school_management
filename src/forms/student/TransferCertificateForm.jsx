@@ -471,7 +471,7 @@
 //               lg:grid-cols-5
 //             "
 //           >
-//             {Array.from({ length: 10 }, (_, index) => (
+//             {Array.from({ length: 8 }, (_, index) => (
 //               <div
 //                 key={index}
 //                 className="flex min-w-0 items-center gap-1.5"
@@ -495,7 +495,7 @@
 //                 <input
 //                   name={`subject${index + 1}`}
 //                   className={inputClass}
-//                   placeholder={`Subject ${index + 1}`}
+//                   placeholder={index < 6 ? `Compulsory ${index + 1}` : `Elective ${index - 5}`}
 //                 />
 //               </div>
 //             ))}
@@ -1151,7 +1151,9 @@
 
 import { saveForm, searchRecords } from "../../api/formApi";
 import { useEffect, useRef, useState } from "react";
-import { SCHOOL_INFO } from "../../config/schoolInfo";
+import { notify } from "../../components/Toast";
+import PrintPreview from "../../components/PrintPreview";
+import { buildTcSlipHtml } from "../../utils/tcSlip";
 import {
   FileCheck,
   X,
@@ -1223,6 +1225,42 @@ export default function TransferCertificateForm({ onClose }) {
     });
   }
 
+  // the class drop-down has "Class 5" while a student may be saved as "5"
+  function classOption(value) {
+    const v = String(value || "").trim();
+    if (!v) return "";
+    if (/^\d+$/.test(v)) return `Class ${v}`;
+    return v;
+  }
+
+  // type the admission number + Enter: the student's details fill in
+  async function lookupAdmissionNo(value) {
+    const no = String(value || "").trim();
+    if (!no) return;
+
+    try {
+      const result = await searchRecords("student", "admissionNo", no, "All");
+      const rows = Array.isArray(result) ? result : result?.data || [];
+      const row =
+        rows.find(
+          (r) =>
+            String(r.admission_no || r.form_data?.admissionNo || "")
+              .trim()
+              .toLowerCase() === no.toLowerCase()
+        ) || (rows.length === 1 ? rows[0] : null);
+
+      if (!row) {
+        notify.error(`No student found with admission number ${no}.`);
+        return;
+      }
+
+      pickStudent(row);
+      notify.success(`Student details loaded: ${row.name || row.form_data?.name || ""}`);
+    } catch (err) {
+      notify.error(err.message || "Unable to search the admission number.");
+    }
+  }
+
   function pickStudent(row) {
     const data = row.form_data || {};
 
@@ -1233,11 +1271,12 @@ export default function TransferCertificateForm({ onClose }) {
       fatherName: data.fatherName,
       motherName: data.motherName,
       dateOfBirth: data.dateOfBirth,
-      className: row.class_name || data.className,
+      className: classOption(row.class_name || data.className),
       category: data.category,
       religion: data.religion,
       dateOfAdmission: data.dateOfAdmission,
-      admissionInClass: data.admissionInClass,
+      admissionInClass: classOption(data.admissionInClass),
+      nationality: data.nationality,
     });
 
     setSearchValue("");
@@ -1448,8 +1487,9 @@ setPrintData({
           >
             <Field
               name="admissionNo"
-              label="Adm. No"
+              label="Adm. No (press Enter)"
               placeholder="Admission No."
+              onEnter={lookupAdmissionNo}
             />
 
             <SelectField
@@ -2032,48 +2072,15 @@ setPrintData({
       </div>
 
       {printData && (
-  <div
-    className="tc-print-modal fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/60 p-3"
-    style={{ paddingTop: "15px" }}
-  >
-    <div
-      className="mx-auto w-full max-w-[900px] rounded-xl bg-white p-3 shadow-2xl"
-      style={{ marginTop: "0", marginBottom: "20px" }}
-    >
-      {/* PRINT TOOLBAR */}
-      <div
-        className="tc-print-toolbar sticky top-0 z-[99999] mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 bg-white py-3 px-2"
-      >
-        <strong className="text-sm text-slate-800">
-          Transfer Certificate Preview
-        </strong>
-
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="flex items-center gap-2 rounded bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800"
-          >
-            <Printer size={16} />
-            Print TC
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPrintData(null)}
-            className="rounded bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-
-      {/* TC PRINT CONTENT */}
-      <TransferCertificatePrint data={printData} />
-    </div>
-  </div>
-)}
-    </form>
+          <PrintPreview
+            title="Transfer Certificate"
+            html={buildTcSlipHtml(printData)}
+            pageWidth={794}
+            pageHeight={1123}
+            onClose={() => setPrintData(null)}
+          />
+        )}
+        </form>
   );
 }
 
@@ -2148,6 +2155,7 @@ function Field({
   label,
   placeholder = "",
   defaultValue = "",
+  onEnter,
 }) {
   return (
     <div className="min-w-0">
@@ -2159,6 +2167,16 @@ function Field({
         name={name}
         defaultValue={defaultValue}
         placeholder={placeholder}
+        autoComplete={onEnter ? "off" : undefined}
+        onKeyDown={
+          onEnter
+            ? (e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault(); // Enter must not save the form
+                onEnter(e.currentTarget.value);
+              }
+            : undefined
+        }
         className={inputClass}
       />
     </div>
@@ -2373,418 +2391,3 @@ function ActionButton({
     </button>
   );
 }
-
-
-
-
-function TransferCertificatePrint({ data }) {
-  const val = (key, fallback = "—") =>
-    data?.[key] ? String(data[key]) : fallback;
-
-  const date = (key) => {
-    const raw = val(key, "");
-    if (!raw) return "—";
-
-    const d = new Date(raw);
-    return Number.isNaN(d.getTime())
-      ? raw
-      : d.toLocaleDateString("en-GB");
-  };
-
-  const subjects = Array.from(
-    { length: 10 },
-    (_, i) => data?.[`subject${i + 1}`]
-  ).filter(Boolean);
-
-  return (
-    <div id="tc-print-paper">
-      <style>{`
-        @page {
-          size: A4 portrait;
-          margin: 0;
-        }
-
-        #tc-print-paper {
-          width: 210mm;
-          min-height: 297mm;
-          box-sizing: border-box;
-          background: white;
-          color: black;
-          margin: 0 auto;
-          font-family: Arial, Helvetica, sans-serif;
-        }
-
-        .tc-page-inner {
-          box-sizing: border-box;
-          min-height: 297mm;
-          padding: 8mm;
-          border: 1px solid black;
-          display: flex;
-          flex-direction: column;
-        }
-
-        .tc-school-header {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 12px;
-          text-align: center;
-          border-bottom: 2px solid black;
-          padding-bottom: 8px;
-        }
-
-        .tc-school-logo {
-          width: 65px;
-          height: 65px;
-          object-fit: contain;
-        }
-
-        .tc-school-name {
-          font-size: 22px;
-          font-weight: 900;
-          text-transform: uppercase;
-          line-height: 1.2;
-        }
-
-        .tc-school-address {
-          font-size: 12px;
-          font-weight: 600;
-          margin-top: 4px;
-        }
-
-        .tc-title {
-          font-size: 18px;
-          font-weight: 900;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-          margin-top: 8px;
-        }
-
-        .tc-admission {
-          display: flex;
-          justify-content: flex-end;
-          margin: 10px 0;
-          font-size: 12px;
-          font-weight: bold;
-        }
-
-        .tc-row {
-          display: grid;
-          grid-template-columns: 28px 1fr;
-          gap: 4px;
-          border-bottom: 1px dotted #333;
-          padding: 4px 0;
-          font-size: 11px;
-          line-height: 1.4;
-          break-inside: avoid;
-        }
-
-        .tc-row-number {
-          font-weight: bold;
-        }
-
-        .tc-row-label {
-          font-weight: 600;
-        }
-
-        .tc-row-value {
-          margin-left: 5px;
-          font-style: italic;
-          font-weight: 500;
-          overflow-wrap: anywhere;
-        }
-
-        .tc-signatures {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 20px;
-          margin-top: auto;
-          padding-top: 35px;
-          text-align: center;
-          font-size: 11px;
-          font-weight: bold;
-        }
-
-        .tc-signature-line {
-          border-top: 1px solid black;
-          padding-top: 5px;
-        }
-
-        @media screen {
-          #tc-print-paper {
-            width: 210mm;
-            min-height: 297mm;
-            box-shadow: 0 0 8px rgba(0,0,0,0.2);
-          }
-        }
-
-        @media print {
-          html,
-          body {
-            width: 210mm !important;
-            min-height: 297mm !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            background: white !important;
-          }
-
-          body * {
-            visibility: hidden !important;
-          }
-
-          #tc-print-paper,
-          #tc-print-paper * {
-            visibility: visible !important;
-          }
-
-          #tc-print-paper {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 210mm !important;
-            height: 297mm !important;
-            min-height: 297mm !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            box-shadow: none !important;
-            overflow: hidden !important;
-          }
-
-          .tc-page-inner {
-            width: 210mm !important;
-            height: 297mm !important;
-            min-height: 297mm !important;
-            padding: 8mm !important;
-            border: none !important;
-          }
-
-          .tc-print-modal {
-            position: static !important;
-            display: block !important;
-            width: 210mm !important;
-            height: 297mm !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            overflow: visible !important;
-            background: white !important;
-          }
-
-          .tc-print-toolbar {
-            display: none !important;
-          }
-
-          .tc-print-modal > div {
-            width: 210mm !important;
-            max-width: none !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            box-shadow: none !important;
-          }
-        }
-      `}</style>
-
-      <div className="tc-page-inner">
-
-        {/* SCHOOL HEADER - FROM SOFTWARE CONFIGURATION */}
-        <header className="tc-school-header">
-          {SCHOOL_INFO.logo && (
-            <img
-              src={SCHOOL_INFO.logo}
-              alt="School Logo"
-              className="tc-school-logo"
-            />
-          )}
-
-          <div>
-            <div className="tc-school-name">
-              {SCHOOL_INFO.name}
-            </div>
-
-            <div className="tc-school-address">
-              {SCHOOL_INFO.address}
-            </div>
-
-            {SCHOOL_INFO.phone && (
-              <div className="tc-school-address">
-                {SCHOOL_INFO.phone}
-              </div>
-            )}
-
-            <div className="tc-title">
-              Transfer Certificate
-            </div>
-          </div>
-        </header>
-
-        {/* ADMISSION NUMBER ONLY - NO SERIAL NO / SCHOOL CODE */}
-        <div className="tc-admission">
-          <span>
-            Admission No.: {val("admissionNo")}
-          </span>
-        </div>
-
-        {/* TC DETAILS */}
-        <div>
-          {[
-            ["1.", "Name of the Pupil", val("studentName")],
-            ["2.A", "Father’s/Guardian’s Name", val("fatherName")],
-            ["2.B", "Mother’s Name", val("motherName")],
-            [
-              "3.",
-              "Nationality",
-              val("nationality", "Indian") +
-                "     Religion: " +
-                val("religion"),
-            ],
-            [
-              "4.",
-              "Whether the candidate belongs to Scheduled Caste/Scheduled Tribe/OBC",
-              val("category"),
-            ],
-            [
-              "5.",
-              "Date of first admission in this School with class",
-              date("dateOfAdmission") +
-                "     " +
-                val("admissionInClass"),
-            ],
-            [
-              "6.",
-              "Date of birth according to Admission Register (in figures)",
-              date("dateOfBirth"),
-            ],
-            ["", "(in words)", val("dateOfBirthWords")],
-            [
-              "7.",
-              "Class in which the pupil last studied (in figures / words)",
-              val("className"),
-            ],
-            [
-              "8.",
-              "School/Board Annual examination last taken, with result",
-              val("lastClassResult"),
-            ],
-            [
-              "9.",
-              "Whether failed, if so once/twice in the same class",
-              val("failedInSameClass", "Never"),
-            ],
-            [
-              "10.",
-              "Subjects Studied",
-              subjects.length ? subjects.join("     •     ") : "—",
-            ],
-            [
-              "11.",
-              "Whether qualified for promotion to the higher class",
-              val("qualifiedForPromotion") +
-                "     " +
-                val("promotionClass"),
-            ],
-            [
-              "12.",
-              "Month upto which the pupil has paid school dues",
-              val("duesPaidUpto"),
-            ],
-            [
-              "13.",
-              "Any fee concession availed of; if so, nature",
-              val("feeConcession", "No"),
-            ],
-            [
-              "14.",
-              "Total No. of working days",
-              val("totalWorkingDays"),
-            ],
-            [
-              "15.",
-              "Total No. of working days present",
-              val("totalPresentDays"),
-            ],
-            [
-              "16.",
-              "Whether NCC Cadet / Scout / Guide / NSS Volunteer",
-              val("nccScoutGuide"),
-            ],
-            [
-              "17.",
-              "Games played or extra curricular activities",
-              val("gamesActivities"),
-            ],
-            [
-              "18.",
-              "General Conduct",
-              val("generalConduct", "Good"),
-            ],
-            [
-              "19.",
-              "Date of application for certificate",
-              date("certificateApplicationDate"),
-            ],
-            [
-              "20.",
-              "Date of issue of certificate",
-              date("certificateIssueDate"),
-            ],
-            [
-              "21.",
-              "Date of leaving the School",
-              date("nameStruckOffDate"),
-            ],
-            [
-              "22.",
-              "Reason for leaving the school",
-              val("reasonForLeaving", "Parents Request"),
-            ],
-            [
-              "23.",
-              "Any other remarks",
-              val("remarks", "N/A"),
-            ],
-          ].map(([number, label, value], index) => (
-            <div className="tc-row" key={index}>
-              <span className="tc-row-number">
-                {number}
-              </span>
-
-              <div>
-                <span className="tc-row-label">
-                  {label}
-                </span>
-
-                <span className="tc-row-value">
-                  {value}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* SIGNATURE SECTION */}
-        <footer className="tc-signatures">
-          <div>
-            <div className="tc-signature-line">
-              Prepared By
-            </div>
-          </div>
-
-          <div>
-            <div className="tc-signature-line">
-              Checked By / Manager
-            </div>
-          </div>
-
-          <div>
-            <div className="tc-signature-line">
-              Principal / Head of School
-            </div>
-          </div>
-        </footer>
-
-      </div>
-    </div>
-  );
-}
-
-
-

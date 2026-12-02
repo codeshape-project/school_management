@@ -5,8 +5,6 @@ import { slipDocument, infoTable, bottomBlock, footBlock, amountInWords, inr, sl
 ========================================================= */
 
 const FIELDS = [
-  ["computerId", "Computer No."],
-  ["admissionNo", "Admission No."],
   ["enquiryNo", "Enquiry No."],
   ["session", "Session"],
   ["formFor", "Form For"],
@@ -65,5 +63,6 @@ export function buildRegistrationSlip(data) {
   return slipDocument({
     title: `Registration Slip ${data.formNo || ""}`,
     slips: [{ banner: "STUDENT REGISTRATION SLIP", body }],
+    bordered: true,
   });
 }

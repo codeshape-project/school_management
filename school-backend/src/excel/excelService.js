@@ -87,7 +87,7 @@ export async function createExcelReport(report, title = "School Report") {
   merged(3, String(title).toUpperCase(), { size: 12, bold: true, color: { argb: NAVY } }, 22);
   merged(
     4,
-    `Generated: ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}   |   Records: ${report.total}`,
+    `Records: ${report.total}`,
     { size: 9, color: { argb: "FF444444" } },
     16
   );

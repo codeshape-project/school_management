@@ -33,13 +33,7 @@ export function buildEnquirySlipData(d, enquiryNo = "") {
     ? [
         ["Student Name", d.name],
         ["Class", d.className],
-        ["Gender", d.gender],
-        ["Date of Birth", slashDate(d.dateOfBirth)],
-        ["Previous School", d.previousSchool],
-        ["Father's Name", d.fatherName],
         ["Mother's Name", d.motherName],
-        ["Relation", d.relation],
-        ["Occupation", d.occupation],
         ["Mobile No.", d.mobile],
         ["Address", d.address],
       ]
@@ -95,5 +89,6 @@ export function buildEnquirySlipHtml(data) {
   return slipDocument({
     title: `Enquiry Slip ${data.enquiryNo}`,
     slips: [{ banner: "ENQUIRY SLIP", body }],
+    bordered: true,
   });
 }

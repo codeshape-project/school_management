@@ -683,12 +683,6 @@ export async function createRecord(type, data, meta = {}) {
         "record_no"
       );
 
-      // Generate sequential computer ID
-      const computerSequence = await nextSequentialValue(
-        "CMP",
-        "form_data->>'computerId'"
-      );
-
       recordNo = generateNumber(
         "REG",
         year,
@@ -697,12 +691,7 @@ export async function createRecord(type, data, meta = {}) {
 
       finalData = {
         ...data,
-        formNo: recordNo,
-        computerId: generateNumber(
-          "CMP",
-          year,
-          computerSequence
-        )
+        formNo: recordNo
       };
     } else {
       recordNo = generateNumber(
@@ -772,9 +761,12 @@ export async function createRecord(type, data, meta = {}) {
 }
 
 
-async function nextSequentialValue(prefix, valueExpression) {
+export async function nextSequentialValue(
+  prefix,
+  valueExpression,
+  table = TABLE_MAP.registration
+) {
   const year = new Date().getFullYear();
-  const table = TABLE_MAP.registration;
 
   const pattern = `^${prefix}-${year}-([0-9]+)$`;
 
@@ -797,6 +789,7 @@ async function nextSequentialValue(prefix, valueExpression) {
       ) + 1
 
     FROM ${table}
+    WHERE TRUE
 
     ON CONFLICT (prefix, year)
     DO UPDATE SET

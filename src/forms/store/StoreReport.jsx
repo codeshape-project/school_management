@@ -204,7 +204,7 @@ export default function StoreReport({ onClose }) {
       <div class="head">${logo ? `<img src="${logo}" alt="">` : ""}
         <div class="t"><h1>${escapeHtml(SCHOOL_INFO.name)}</h1><p>${escapeHtml(SCHOOL_INFO.address)}</p></div></div>
       <h2>${escapeHtml(report.title)}</h2>
-      <div class="meta">Generated: ${escapeHtml(new Date().toLocaleString("en-IN"))} &nbsp;|&nbsp; Records: ${report.total}</div>
+      <div class="meta">Records: ${report.total}</div>
       <div class="meta">${escapeHtml((report.filterSummary || []).join("  |  "))}</div>
       <div class="sum">${escapeHtml(summary)}</div>
       <table><thead><tr><th>S.No</th>${head}</tr></thead><tbody>${body}</tbody></table>

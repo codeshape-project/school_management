@@ -4,7 +4,7 @@ import { feeAccountApi } from "../../api/feeAccountApi";
 import { notify } from "../../components/Toast";
 import StudentSuggest from "../../components/StudentSuggest";
 import FeeReceiptPreview from "../../components/FeeReceiptPreview";
-import PrintPreview from "../../components/PrintPreview";
+import PrintPreview from "../../components/FeePrintPreview";
 import { feeSlipData } from "../../utils/feeSlip";
 import { ledgerHtml } from "../../utils/feeReports";
 import {
@@ -104,7 +104,7 @@ export default function FeeStudentLedger({ onClose }) {
         footer={
           <>
             <ActionButton submit green disabled={!st.id || loading} icon={<Search size={14} />} text={loading ? "Loading..." : "Show Ledger"} />
-            {/* <ActionButton icon={<Printer size={14} />} text="Print Ledger" disabled={!account} onClick={() => setPrint(ledgerHtml(account))} /> */}
+            <ActionButton icon={<Printer size={14} />} text="Print Ledger" disabled={!account} onClick={() => setPrint(ledgerHtml(account))} />
             <ActionButton icon={<X size={14} />} text="Exit" onClick={onClose} />
           </>
         }

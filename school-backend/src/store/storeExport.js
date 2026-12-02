@@ -19,7 +19,6 @@ const findLogo = () =>
     path.resolve(process.cwd(), 'public/images/logo.png'),
   ].find((p) => fs.existsSync(p));
 
-const nowIST = () => new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
 const cell = (v) => (v === null || v === undefined ? '' : String(v));
 
 /* ---------------------------------------------------------
@@ -79,7 +78,7 @@ export function createStorePdf(report, columns) {
 
     doc.font('Helvetica').fontSize(8).fillColor('#333');
     doc.text(
-      `Generated: ${nowIST()}   |   Records: ${report.total}${report.truncated ? ' (first rows only)' : ''}`,
+      `Records: ${report.total}${report.truncated ? ' (first rows only)' : ''}`,
       left, doc.y + 2, { width: pageWidth, align: 'center' }
     );
     if (report.filterSummary?.length) {
@@ -201,7 +200,7 @@ export async function createStoreExcel(report, columns) {
   merged(1, SCHOOL_NAME, { size: 16, bold: true, color: { argb: 'FF0B2A52' } }, 26);
   merged(2, SCHOOL_ADDRESS, { size: 10, color: { argb: 'FF333333' } }, 18);
   merged(3, report.title.toUpperCase(), { size: 12, bold: true, color: { argb: 'FF0B2A52' } }, 22);
-  merged(4, `Generated: ${nowIST()}   |   Records: ${report.total}`, { size: 9, color: { argb: 'FF444444' } }, 16);
+  merged(4, `Records: ${report.total}`, { size: 9, color: { argb: 'FF444444' } }, 16);
   merged(5, (report.filterSummary || []).join('   |   '), { size: 9, color: { argb: 'FF444444' } }, 16);
   merged(6, (report.summary || []).map((s) => `${s.label}: ${s.value}`).join('     '),
     { size: 9, bold: true, color: { argb: 'FF0B2A52' } }, 16);

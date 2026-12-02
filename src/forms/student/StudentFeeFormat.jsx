@@ -984,8 +984,12 @@ export default function StudentFeeFormat({ onClose }) {
         th{background:#e8eef4}.r{text-align:right}
         tfoot td{font-weight:bold;background:#f3f6f9}
       </style></head><body>
-      <h1>${escapeHtml(SCHOOL_INFO.name)}</h1>
-      <div class="sub">${escapeHtml(SCHOOL_INFO.address)}</div>
+      <div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid #0b2a52;padding-bottom:6px;margin-bottom:6px">
+        ${SCHOOL_INFO.logo ? `<img src="${window.location.origin}${SCHOOL_INFO.logo}" alt="" style="width:56px;height:56px;object-fit:contain" />` : '<span style="width:56px"></span>'}
+        <div style="flex:1;text-align:center"><h1>${escapeHtml(SCHOOL_INFO.name)}</h1>
+        <div class="sub" style="margin-bottom:0">${escapeHtml(SCHOOL_INFO.address)}</div></div>
+        <span style="width:56px"></span>
+      </div>
       <h1 style="font-size:16px">Fee Format</h1>
       <div class="meta"><span><b>Session:</b> ${escapeHtml(session)}</span>
         <span><b>Class:</b> ${escapeHtml(className)}</span></div>

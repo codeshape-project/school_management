@@ -18,6 +18,25 @@ export default function FeeReceiptPreview({
   const html = useMemo(() => buildHtml(data), [data, buildHtml]);
 
   function printReceipt() {
+    // The fee slip (A4 sheet) is printed from a window of its own. The browser then uses the
+    // zero page margin of the slip and leaves out its date / title / address header and footer,
+    // which it keeps when the print is started from inside this preview frame.
+    if (data?.sheet === "a4-half") {
+      const win = window.open("", "_blank", "width=900,height=700");
+      if (win) {
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        win.onafterprint = () => win.close();
+        setTimeout(() => {
+          win.focus();
+          win.print();
+        }, 300);
+        return;
+      }
+      // pop-up blocked: fall back to printing the preview frame
+    }
+
     const frame = frameRef.current;
     if (!frame?.contentWindow) return;
 

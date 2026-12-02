@@ -216,7 +216,7 @@ export function buildReceiptHtml(data) {
   const fillHeight = half
     ? Math.max(
         40,
-        215 - Math.max(data.items.length - 1, 0) * 26 - Math.max(data.details.length - 3, 0) * 16
+        205 - Math.max(data.items.length - 1, 0) * 26 - Math.max(data.details.length - 3, 0) * 16
       )
     : 215;
 
@@ -246,7 +246,7 @@ export function buildReceiptHtml(data) {
   }
 
   .page { width: 100%; max-width: 136mm; margin: 0 auto; padding: 0; }
-  ${half ? ".page { width: 148mm; max-width: 148mm; margin: 0; padding: 6mm; } @media screen { .page { margin: 0 auto; } }" : ""}
+  ${half ? ".page { position: relative; width: 148mm; max-width: 148mm; min-height: 205mm; margin: 0; padding: 7mm 6mm; break-after: avoid; page-break-after: avoid; } .page::before { content: ''; position: absolute; top: 3mm; right: 3.5mm; bottom: 3mm; left: 3.5mm; border: 0.3mm solid #000; pointer-events: none; } @media screen { .page { margin: 0 auto; } }" : ""}
 
   /* header: logo on the left, school name beside it */
   .head { display: flex; align-items: center; gap: 8px; }

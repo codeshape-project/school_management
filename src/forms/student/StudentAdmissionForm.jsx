@@ -1289,10 +1289,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { notify } from "../../components/Toast";
 import { printAdmissionSlip } from "../../utils/admissionSlip";
-import {
-  validateFullName,
-  validateIndianMobile,
-} from "./studentValidation";
+
 import {
   UserPlus, Search, Save, Printer, X, Upload, RefreshCw, Camera,
 } from "lucide-react";
@@ -1457,6 +1454,62 @@ export default function StudentAdmissionForm({ onClose }) {
     }
   };
 
+  /* ---------- type the form number + Enter: the student's data comes in ---------- */
+  const [lookingUp, setLookingUp] = useState(false);
+  const [popup, setPopup] = useState(null); // centre message box
+
+  const sameNo = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+  const lookupFormNo = async (value) => {
+    const no = String(value || "").trim();
+    if (!no || lookingUp) return;
+
+    setLookingUp(true);
+    try {
+      /* 1) a registration form number */
+      const regResult = await searchRecords("registration", "formNo", no);
+      const regRows = regResult?.data || [];
+      const reg =
+        regRows.find((r) => sameNo(r.record_no, no) || sameNo(r.form_data?.formNo, no)) ||
+        (regRows.length === 1 ? regRows[0] : null);
+
+      if (reg) {
+        // already admitted? (the admission keeps the registration number it came from)
+        const admResult = await searchRecords("admission", "", reg.record_no);
+        const done = (admResult?.data || []).find((a) => sameNo(a.form_data?.registrationNo, reg.record_no));
+
+        if (done) {
+          setPopup({
+            type: "duplicate",
+            message: `Student admission already done with admission number ${
+              done.admission_no || done.form_data?.admissionNo || done.form_data?.admissionFormNo || done.record_no
+            }.`,
+          });
+          return;
+        }
+
+        pickRegistration(reg);
+        notify.success(`Registration details loaded: ${reg.name || reg.form_data?.studentName || ""}`);
+        return;
+      }
+
+      /* 2) an admission form number that is already saved (to view / correct it) */
+      const admResult = await searchRecords("admission", "admissionFormNo", no);
+      const adm = (admResult?.data || []).find((a) => sameNo(a.form_data?.admissionFormNo, no));
+      if (adm) {
+        pickStudent(adm);
+        notify.success(`Student details loaded: ${adm.name || ""}`);
+        return;
+      }
+
+      notify.error(`No registration found with form number ${no}.`);
+    } catch (error) {
+      notify.error(error.message || "Unable to search the form number.");
+    } finally {
+      setLookingUp(false);
+    }
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     if (saving) return;
@@ -1480,6 +1533,8 @@ export default function StudentAdmissionForm({ onClose }) {
 
       const formNo = saved?.form_data?.admissionFormNo || data.admissionFormNo;
       setAdmissionFormNo(formNo);
+      // show the computer number that the server just made
+      if (saved?.form_data?.computerId) fillForm({ computerId: saved.form_data.computerId });
       loadedFormNoRef.current = String(formNo).toLowerCase();
       setLoadedId(studentId);
 
@@ -1504,18 +1559,24 @@ export default function StudentAdmissionForm({ onClose }) {
         }
       }
 
-      notify.success(
-        saved?.updated
-          ? `Admission updated successfully! Form No. ${formNo}`
-          : `Admission saved successfully! Form No. ${formNo}`
-      );
+      setPopup({
+        type: "done",
+        updated: Boolean(saved?.updated),
+        admissionNo: saved?.form_data?.admissionNo || saved?.admission_no || data.admissionNo || "-",
+        computerId: saved?.form_data?.computerId || "-",
+        name: saved?.name || data.name,
+      });
 
       if (photoFailed) {
         notify.error(`Student saved, but the photo was not uploaded: ${photoFailed}`);
       }
     } catch (error) {
       console.error("Admission save error:", error);
-      notify.error(error.message || "Unable to save student data.");
+      if (/already done/i.test(error.message || "")) {
+        setPopup({ type: "duplicate", message: error.message });
+      } else {
+        notify.error(error.message || "Unable to save student data.");
+      }
     } finally {
       setSaving(false);
     }
@@ -1591,14 +1652,12 @@ export default function StudentAdmissionForm({ onClose }) {
 
   /* ============ RENDER ============ */
   return (
+    <>
     <form
       ref={formRef}
       onSubmit={submit}
       className="flex h-auto max-h-[calc(100vh-72px)] w-full max-w-[1180px] flex-col overflow-hidden rounded-[22px] border-2 border-[#0b2a52] bg-[#dbe9f4] p-2.5 shadow-[0_0_18px_rgba(11,42,82,0.30)]"
     >
-      {/* keeps the source registration number with the admission */}
-      <input type="hidden" name="registrationNo" />
-
       {/* HEADER */}
       <div className="flex min-h-[38px] shrink-0 items-center justify-between gap-2 rounded-lg border border-[#5d91b2] bg-gradient-to-r from-[#174f7b] via-[#216994] to-[#174f7b] px-3 py-1.5 text-white">
         <div className="flex min-w-0 items-center gap-2">
@@ -1655,8 +1714,21 @@ export default function StudentAdmissionForm({ onClose }) {
                 <div className="grid grid-cols-1 gap-x-2 gap-y-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
 
                   <div className="min-w-0 sm:col-span-2">
-                    <label className={labelClass}>Search Form No. / Name</label>
-                    <StudentSuggestBox onPick={pickSuggestion} />
+                    <label className={labelClass}>
+                      Registration / Form No. (type and press Enter)
+                    </label>
+                    <input
+                      name="registrationNo"
+                      placeholder="e.g. REG-2026-0001"
+                      autoComplete="off"
+                      disabled={lookingUp}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter") return;
+                        e.preventDefault(); // Enter must not save the form
+                        lookupFormNo(e.currentTarget.value);
+                      }}
+                      className={inputClass}
+                    />
                   </div>
 
                   <div className="min-w-0">
@@ -1685,9 +1757,10 @@ export default function StudentAdmissionForm({ onClose }) {
                   />
 
                   <Field
-                    label="Computer ID"
+                    label="Computer No. (Auto)"
                     name="computerId"
-                    placeholder="Computer ID"
+                    placeholder="Generated on Save"
+                    readOnly
                   />
 
                   <Field
@@ -2185,6 +2258,53 @@ export default function StudentAdmissionForm({ onClose }) {
         </div>
       </div>
     </form>
+
+    {/* CENTRE MESSAGE BOX - stays open until the user closes it */}
+    {popup && (
+      <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/45 p-3">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="relative w-full max-w-[420px] rounded-2xl border-2 border-[#0b2a52] bg-white p-5 shadow-[0_0_30px_rgba(11,42,82,0.45)]"
+        >
+          <button
+            type="button"
+            onClick={() => setPopup(null)}
+            title="Close"
+            className="absolute right-2.5 top-2.5 flex h-7 w-8 items-center justify-center rounded-md border border-red-300 bg-red-600 text-white hover:bg-red-700"
+          >
+            <X size={16} strokeWidth={3} />
+          </button>
+
+          {popup.type === "done" ? (
+            <>
+              <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-3xl font-black text-emerald-600">
+                ✓
+              </div>
+              <h3 className="mb-3 text-center text-base font-black text-[#0b2a52]">
+                {popup.updated ? "Admission Updated Successfully" : "Admission Done Successfully"}
+              </h3>
+              <div className="space-y-1.5 rounded-lg border border-[#79a9c9] bg-[#e6f0f7] p-3 text-[12px] text-[#173b5c]">
+                <p><span className="inline-block w-36 font-bold">Admission Number</span>: <b>{popup.admissionNo}</b></p>
+                <p><span className="inline-block w-36 font-bold">Computer Number</span>: <b>{popup.computerId}</b></p>
+                <p><span className="inline-block w-36 font-bold">Student Name</span>: <b>{popup.name}</b></p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-3xl font-black text-red-600">
+                !
+              </div>
+              <h3 className="mb-2 text-center text-base font-black text-[#0b2a52]">Admission Already Done</h3>
+              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-center text-[12px] font-bold text-red-700">
+                {popup.message}
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 
@@ -2230,6 +2350,7 @@ function Field({
   type = "text",
   full = false,
   className = "",
+  readOnly = false,
 }) {
   return (
     <div className={`${full ? "w-full" : "min-w-0"} ${className}`}>
@@ -2241,7 +2362,8 @@ function Field({
         name={name}
         type={type}
         placeholder={placeholder}
-        className={inputClass}
+        readOnly={readOnly}
+        className={`${inputClass} ${readOnly ? "cursor-not-allowed bg-slate-100 font-bold text-[#0b2a52]" : ""}`}
       />
     </div>
   );

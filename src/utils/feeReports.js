@@ -12,7 +12,8 @@ const dmy = (v) => {
 };
 
 const STYLE = `
-  *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111;margin:0;padding:18px}
+  @page{size:A4;margin:0}
+  *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111;margin:0;padding:14mm}
   .head{text-align:center;border-bottom:2px solid #0b2a52;padding-bottom:6px;margin-bottom:8px}
   .head h1{margin:0;font-size:18px;color:#0b2a52} .head p{margin:2px 0;font-size:11px}
   .title{text-align:center;font-weight:bold;font-size:13px;margin:6px 0;text-transform:uppercase;letter-spacing:.5px}

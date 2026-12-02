@@ -113,11 +113,11 @@ export function footBlock(signs = [], left = "") {
    THE PAGE
    slips = [{ banner: "PURCHASE SLIP", body: "<table>...</table>..." }]
 --------------------------------------------------------- */
-export function slipDocument({ title, slips, batch = false }) {
+export function slipDocument({ title, slips, batch = false, bordered = false }) {
   const logoUrl = `${window.location.origin}${SCHOOL_INFO.logo}`;
   const contactLine = [SCHOOL_INFO.address, SCHOOL_INFO.phone].filter(Boolean).join("  |  ");
 
-  const one = (s) => `<div class="slip ${batch ? "fixed" : ""}">
+  const one = (s) => `<div class="slip ${batch ? "fixed" : ""} ${bordered ? "bordered" : ""}">
   <div class="head">
     <div class="logo-box"><img src="${logoUrl}" alt="" onerror="this.style.visibility='hidden'" /></div>
     <div class="titles">
@@ -149,6 +149,9 @@ export function slipDocument({ title, slips, batch = false }) {
   }
   .slip { width: 210mm; min-height: 148.4mm; padding: 5mm 9mm 5mm; display: flex; flex-direction: column; }
   .slip > * { flex-shrink: 0; }
+  /* thin border around the slip (kept 3 mm inside the paper edge so printers do not cut it) */
+  .slip.bordered { width: 204mm; min-height: 142.4mm; margin: 3mm; border: 0.35mm solid #0b2a5b; }
+  .slip.bordered.fixed { height: 142.4mm; }
   table.info td { vertical-align: middle; }
   .slip.fixed { height: 148.4mm; min-height: 0; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
 

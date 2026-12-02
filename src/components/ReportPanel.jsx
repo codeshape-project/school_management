@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SCHOOL_INFO } from "../config/schoolInfo";
 
 import {
   ArrowLeft,
@@ -1048,8 +1049,13 @@ function buildPrintHtml(report, title) {
   @page { size: A4 ${landscape ? "landscape" : "portrait"}; margin: 10mm; }
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; }
-  h1 { font-size: 18px; margin: 0; text-align: center; color: #0b2a52; }
-  h2 { font-size: 14px; margin: 4px 0; text-align: center; }
+  .head { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid #0b2a52; padding-bottom: 6px; }
+  .head img { width: 54px; height: 54px; object-fit: contain; }
+  .head .t { flex: 1; text-align: center; }
+  .head .sp { width: 54px; }
+  h1 { font-size: 20px; margin: 0; text-align: center; color: #0b2a52; }
+  .addr { font-size: 11px; margin: 2px 0 0; text-align: center; color: #333; font-weight: 600; }
+  h2 { font-size: 14px; margin: 6px 0 4px; text-align: center; color: #0b2a52; text-transform: uppercase; }
   .meta { font-size: 10px; text-align: center; color: #444; margin: 2px 0; }
   table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10px; }
   th, td { border: 1px solid #7a95a8; padding: 4px 5px; text-align: left; vertical-align: top; word-break: break-word; }
@@ -1061,10 +1067,14 @@ function buildPrintHtml(report, title) {
 </style>
 </head>
 <body>
-  <h1>SCHOOL MANAGEMENT SYSTEM</h1>
+  <div class="head">
+    ${SCHOOL_INFO.logo ? `<img src="${window.location.origin}${SCHOOL_INFO.logo}" alt="" />` : '<span class="sp"></span>'}
+    <div class="t"><h1>${escapeHtml(SCHOOL_INFO.name)}</h1><div class="addr">${escapeHtml(SCHOOL_INFO.address)}</div></div>
+    <span class="sp"></span>
+  </div>
   <h2>${escapeHtml(title)}</h2>
   <div class="meta">${escapeHtml((report.filterSummary || []).join("  |  "))}</div>
-  <div class="meta">Generated: ${escapeHtml(new Date().toLocaleString("en-IN"))}  |  Records: ${report.total}${
+  <div class="meta">Records: ${report.total}${
     report.truncated ? ` (showing first ${report.returned})` : ""
   }</div>
   <table>

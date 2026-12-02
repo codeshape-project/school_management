@@ -13,8 +13,10 @@ const dmy = (v) => {
 
 const STYLE = `
   *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111;margin:0;padding:18px}
-  .head{text-align:center;border-bottom:2px solid #0b2a52;padding-bottom:6px;margin-bottom:8px}
-  .head h1{margin:0;font-size:18px;color:#0b2a52} .head p{margin:2px 0;font-size:11px}
+  .head{display:flex;align-items:center;gap:12px;border-bottom:2px solid #0b2a52;padding-bottom:6px;margin-bottom:8px}
+  .head img{width:54px;height:54px;object-fit:contain} .head .sp{width:54px}
+  .head .t{flex:1;text-align:center}
+  .head h1{margin:0;font-size:19px;color:#0b2a52} .head p{margin:2px 0;font-size:11px}
   .title{text-align:center;font-weight:bold;font-size:13px;margin:6px 0;text-transform:uppercase;letter-spacing:.5px}
   table{width:100%;border-collapse:collapse;margin-top:6px} th,td{border:1px solid #444;padding:3px 6px;text-align:left;font-size:11px}
   th{background:#e6eef5} td.r,th.r{text-align:right} tr.sum td{font-weight:bold;background:#f3f3f3}
@@ -26,9 +28,10 @@ const STYLE = `
 `;
 
 function header(title) {
-  return `<div class="head"><h1>${esc(SCHOOL_INFO.name)}</h1><p>${esc(SCHOOL_INFO.address)}</p>${
+  const logo = SCHOOL_INFO.logo ? `<img src="${window.location.origin}${SCHOOL_INFO.logo}" alt="" />` : '<span class="sp"></span>';
+  return `<div class="head">${logo}<div class="t"><h1>${esc(SCHOOL_INFO.name)}</h1><p>${esc(SCHOOL_INFO.address)}</p>${
     SCHOOL_INFO.phone ? `<p>${esc(SCHOOL_INFO.phone)}</p>` : ""
-  }</div><div class="title">${esc(title)}</div>`;
+  }</div><span class="sp"></span></div><div class="title">${esc(title)}</div>`;
 }
 
 const wrap = (body) => `<!doctype html><html><head><meta charset="utf-8"><style>${STYLE}</style></head><body>${body}</body></html>`;

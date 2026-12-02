@@ -36,7 +36,7 @@ export function createStoreStylePdf({
   recordsText = '',
   filterSummary = [],
   summaryText = '',
-  showGenerated = true,
+  showGenerated = false, // reports do not print the date / time they were made
 }) {
   return new Promise((resolve, reject) => {
     const widest = Math.max(...sections.map((s) => s.columns.length), 1);
